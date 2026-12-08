@@ -1,5 +1,17 @@
 # sanity-plugin-sortable-tree
 
+## 3.0.0
+
+### Major Changes
+
+- **Requires Sanity Studio v7.** Studio v6 is no longer supported: stay on 2.x for v6.
+
+  - Peer dependencies: `sanity` `^7.0.0`, `react` and `react-dom` `^19.3.1` (`react-dom` is now listed as a peer). `@sanity/ui` and `@sanity/icons` keep their ranges.
+  - Node.js 22.21 or later (`engines.node`: `>=22.21`), like Studio v7.
+  - `@sanity/util` dependency upgraded to `^7.0.0`, the version Studio v7 installs.
+  - No change to the plugin's public API: `sortableTree`, `SortableTreeInput`, `validateTreeDepth`, `sortableTreeLocaleNamespace` and the exported types are the same.
+  - Internally, the plugin now imports its translation helpers from `sanity/i18n`, reads the workspace with `useWorkspace`, and imports the Studio's document search (`createSearch`) and search-result preview (`SearchResultItemPreview`) from Studio v7's private-internals entry points, which have no public equivalent.
+
 ## 2.6.0
 
 ### Minor Changes

@@ -4,8 +4,10 @@ import {isKeyboardEvent} from '@dnd-kit/dom/utilities'
 import type {DragDropProvider} from '@dnd-kit/react'
 import {type RefObject, useCallback, useLayoutEffect, useMemo, useRef, useState} from 'react'
 import type {FormPatch, Path} from 'sanity'
+import type {TFunction} from 'sanity/i18n'
 
 import {keepDraggedRowLifted, restrictToList, snapToDepth} from './drag-feedback'
+import type {sortableTreeLocaleNamespace} from './i18n'
 import {getMovePatches} from './patches'
 import type {FlattenedItem, Item} from './types'
 import {useDragFlip} from './use-drag-flip'
@@ -33,8 +35,6 @@ interface DragSource {
   children: FlattenedItem[]
 }
 
-type Translate = (key: string, values?: Record<string, unknown>) => string
-
 interface Options {
   /** The tree's root element: drag feedback animates its rows */
   containerRef: RefObject<HTMLElement | null>
@@ -54,7 +54,7 @@ interface Options {
   onPatch: (patches: FormPatch[]) => void
   /** An item was dropped into the item `parentId`: show its children */
   onDropInto: (parentId: string) => void
-  t: Translate
+  t: TFunction<typeof sortableTreeLocaleNamespace>
 }
 
 export interface TreeDrag {

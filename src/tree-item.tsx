@@ -13,15 +13,16 @@ import type React from 'react'
 import {memo, useCallback, useMemo, useState} from 'react'
 import {
   type ArrayOfObjectsItemMember,
+  DefaultPreview,
   type FormPatch,
-  SanityDefaultPreview,
   type SchemaType,
-  SearchResultItemPreview,
   set,
   unset,
   usePerspective,
-  useTranslation,
 } from 'sanity'
+// No public equivalent that keeps the draft/published/version status of the Studio's search results
+import {SearchResultItemPreview} from 'sanity/_dangerously_use_private_internals_that_do_not_follow_semver/lazy'
+import {useTranslation} from 'sanity/i18n'
 
 import {sortableTreeLocaleNamespace} from './i18n'
 import {MemberPreview, type RenderCallbacks} from './member-preview'
@@ -72,6 +73,11 @@ const NO_TYPES: AddableType[] = []
 const NO_TARGETS: SchemaType[] = []
 // The preview button's content box: its height less its padding (4px each side)
 const UNAVAILABLE_STYLE: React.CSSProperties = {minWidth: 0, minHeight: ROW_PREVIEW_HEIGHT - 8}
+const PLACEHOLDER_STYLE: React.CSSProperties = {
+  minWidth: 0,
+  height: ROW_PREVIEW_HEIGHT - 8,
+  overflow: 'hidden',
+}
 
 const config = {
   alignment: {
@@ -211,7 +217,10 @@ function TreeItemComponent({
               showBadge={false}
             />
           ) : (
-            <SanityDefaultPreview isPlaceholder layout="compact" />
+            // Kept to a compact preview's height, so the row doesn't grow while the type loads
+            <Flex align="center" style={PLACEHOLDER_STYLE}>
+              <DefaultPreview isPlaceholder subtitle="" />
+            </Flex>
           )}
         </Box>
       ) : (

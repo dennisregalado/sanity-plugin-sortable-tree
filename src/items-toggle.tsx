@@ -2,7 +2,7 @@ import {ChevronDownIcon} from '@sanity/icons/ChevronDown'
 import {ChevronUpIcon} from '@sanity/icons/ChevronUp'
 import {Box, Button, Flex} from '@sanity/ui'
 import {memo, type ReactNode} from 'react'
-import {useTranslation} from 'sanity'
+import {useTranslation} from 'sanity/i18n'
 
 const RULE_STYLE: React.CSSProperties = {
   flex: 1,

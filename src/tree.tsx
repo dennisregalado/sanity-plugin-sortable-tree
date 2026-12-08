@@ -16,9 +16,9 @@ import {
   useDataset,
   useFormValue,
   useProjectId,
-  useSource,
-  useTranslation,
+  useWorkspace,
 } from 'sanity'
+import {useTranslation} from 'sanity/i18n'
 
 import {
   getCollapsedLists,
@@ -252,9 +252,8 @@ export function Tree({
   // to its limit, like the Studio's arrays. The array field's `options.collapseItemsAfter` (the
   // tree field for the root, the nested list's field otherwise) wins over the workspace's
   // `form.arrays.collapseItems`.
-  // oxlint-disable-next-line typescript/no-deprecated -- internal: the workspace's form config
-  const source = useSource()
-  const workspaceCollapseLimit = getWorkspaceCollapseLimit(source.form?.arrays?.collapseItems)
+  const workspace = useWorkspace()
+  const workspaceCollapseLimit = getWorkspaceCollapseLimit(workspace.form?.arrays?.collapseItems)
   const getListLimit = useCallback(
     (parentId: string | null) => getCollapseLimit(getListType(parentId), workspaceCollapseLimit),
     [getListType, workspaceCollapseLimit],

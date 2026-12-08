@@ -363,6 +363,15 @@ const server = createSecureServer({...getCertificate(), allowHTTP1: true}, async
     if (path.startsWith('/journey/')) return json(res, 200, {})
     if (path === '/help') return json(res, 200, {})
     if (/^\/projects\/[^/]+\/user-applications$/.test(path)) return json(res, 200, [])
+    // Studio 7
+    if (/^\/projects\/[^/]+\/applications$/.test(path)) return json(res, 200, {data: []})
+    if (/^\/data\/ping\/[^/]+$/.test(path)) return json(res, 200, {message: 'PONG'})
+    if (/^\/(projects\/[^/]+\/)?users\/me\/preferences$/.test(path)) {
+      // Every preference at its default, as if the user had never changed one
+      const keys = url.searchParams.getAll('keys')
+      if (req.method !== 'GET') return json(res, 200, {})
+      return json(res, 200, {data: keys.map((key) => ({key, activeLevel: 'default'}))})
+    }
     if (/^\/projects\/[^/]+\/grants$/.test(path)) return json(res, 200, {})
     if (path.startsWith('/schedules/')) return json(res, 200, {schedules: []})
 
