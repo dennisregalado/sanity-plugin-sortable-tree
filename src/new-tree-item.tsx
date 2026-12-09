@@ -3,7 +3,7 @@ import {Box, Button, Text} from '@sanity/ui'
 import {Menu, MenuButton, MenuItem} from '@sanity/ui/menu'
 import {Tooltip} from '@sanity/ui/tooltip'
 import {memo, useCallback, useId} from 'react'
-import {useTranslation} from 'sanity'
+import {useTranslation} from 'sanity/i18n'
 
 import {sortableTreeLocaleNamespace} from './i18n'
 import {Ruled} from './items-toggle'

@@ -42,15 +42,19 @@ npm install sanity-plugin-sortable-tree
 
 ### Compatibility
 
-| sanity-plugin-sortable-tree | Sanity Studio | React   | @sanity/ui | @sanity/icons |
-| --------------------------- | ------------- | ------- | ---------- | ------------- |
-| 2.x                         | 6.x           | ≥ 19.2  | 4.x        | 5.x           |
-| 1.x                         | 5.x           | 18 / 19 | 3.x        | 3.x           |
+| sanity-plugin-sortable-tree | Sanity Studio | React    | Node.js | @sanity/ui | @sanity/icons |
+| --------------------------- | ------------- | -------- | ------- | ---------- | ------------- |
+| 3.x                         | 7.x           | ≥ 19.3.1 | ≥ 22.21 | 4.x        | 5.x           |
+| 2.x                         | 6.x           | ≥ 19.2   |         | 4.x        | 5.x           |
+| 1.x                         | 5.x           | 18 / 19  |         | 3.x        | 3.x           |
 
 `sanity` already installs `@sanity/ui` and `@sanity/icons`, so you don't need to add them: the
-plugin uses the Studio's own copies. On Sanity Studio v5, stay on 1.x:
+plugin uses the Studio's own copies. On an older Studio, install the plugin's matching major:
 
 ```sh
+# Sanity Studio v6
+npm install sanity-plugin-sortable-tree@^2
+# Sanity Studio v5
 npm install sanity-plugin-sortable-tree@^1
 ```
 
@@ -311,10 +315,12 @@ export const navItem = defineType({
 })
 ```
 
-> The selected-reference box uses `SearchResultItemPreview` (marked `@internal` in Sanity 6.23)
-> for the preview with status, and `usePaneRouter` from `sanity/structure` (`@beta`) to open the
-> document in a pane, like the link picker plugin. Outside the structure tool the preview isn't a
-> link.
+> The selected-reference box and the reference search use the Studio's own document search
+> (`createSearch`) and its search-result preview with status (`SearchResultItemPreview`). Studio v7
+> has no public equivalent, so they come from its private-internals entry point
+> (`sanity/_dangerously_use_private_internals_that_do_not_follow_semver`), which can change in any
+> Studio release. Opening the document in a pane uses `usePaneRouter` from `sanity/structure`
+> (`@beta`), like the link picker plugin. Outside the structure tool the preview isn't a link.
 
 ### Using the input directly
 

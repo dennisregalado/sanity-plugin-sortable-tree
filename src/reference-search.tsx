@@ -13,24 +13,25 @@ import {
 import {Popover} from '@sanity/ui/popover'
 import {useCallback, useEffect, useId, useMemo, useRef, useState} from 'react'
 import {
-  createSearch,
-  DEFAULT_STUDIO_CLIENT_OPTIONS,
   getPublishedId,
   type Path,
   type SchemaType,
-  SearchResultItemPreview,
-  type Source,
   useClient,
   useFormValue,
   usePerspective,
-  useSource,
-  useTranslation,
+  useWorkspace,
+  type Workspace,
 } from 'sanity'
+// No public equivalent: the Studio's own document search (what its reference input uses)
+import {createSearch} from 'sanity/_dangerously_use_private_internals_that_do_not_follow_semver'
+// No public equivalent that keeps the draft/published/version status of the Studio's search results
+import {SearchResultItemPreview} from 'sanity/_dangerously_use_private_internals_that_do_not_follow_semver/lazy'
+import {useTranslation} from 'sanity/i18n'
 
 import {sortableTreeLocaleNamespace} from './i18n'
 import {isRecord} from './utils'
 
-type SanityClient = ReturnType<Source['getClient']>
+type SanityClient = ReturnType<Workspace['getClient']>
 
 const API_VERSION = '2025-02-19'
 /** Height of a row's preview button (a compact preview in a `padding={1}` bleed button) */
@@ -190,9 +191,8 @@ function useReferenceTargets(
   enabled: boolean,
 ) {
   // The Studio's reference input reads the workspace's search strategy and client from it
-  // oxlint-disable-next-line typescript/no-deprecated -- internal, like createSearch itself
-  const source = useSource()
-  const client = useMemo(() => source.getClient(DEFAULT_STUDIO_CLIENT_OPTIONS), [source])
+  const workspace = useWorkspace()
+  const client = useMemo(() => workspace.getClient({apiVersion: API_VERSION}), [workspace])
   const {perspectiveStack} = usePerspective()
   const document = useFormValue([])
   const [result, setResult] = useState<{query: string; targets: ReferenceTarget[]} | null>(null)
@@ -206,7 +206,7 @@ function useReferenceTargets(
       document,
       path,
       perspective: perspectiveStack,
-      getClient: source.getClient,
+      getClient: workspace.getClient,
     })
       .then(({filter, params, perspective}) => {
         if (cancelled) return undefined
@@ -216,7 +216,7 @@ function useReferenceTargets(
           params,
           tag: 'search.reference',
           maxDepth: MAX_FIELD_DEPTH,
-          strategy: source.search.strategy,
+          strategy: workspace.search.strategy,
           perspective: searchPerspective,
         })
         const subscription = search(query.trim(), {
@@ -247,7 +247,7 @@ function useReferenceTargets(
       cancelled = true
       unsubscribe()
     }
-  }, [client, document, enabled, options, path, perspectiveStack, query, source, to])
+  }, [client, document, enabled, options, path, perspectiveStack, query, to, workspace])
 
   return result?.query === query ? result.targets : null
 }
