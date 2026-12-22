@@ -4,7 +4,8 @@
   "description": "Sortable tree input for Sanity arrays",
   "keywords": [
     "sanity",
-    "sanity-plugin"
+    "sanity-plugin",
+    "sanity-studio-plugin"
   ],
   "homepage": "https://github.com/dennisregalado/sanity-plugin-sortable-tree#readme",
   "bugs": {
@@ -55,42 +56,40 @@
     "@dnd-kit/abstract": "^0.5.3",
     "@dnd-kit/dom": "^0.5.3",
     "@dnd-kit/react": "^0.5.3",
+    "@sanity/icons": "^5.4.1",
+    "@sanity/ui": "^4.4.16",
     "@sanity/util": "^7.0.0"
   },
   "devDependencies": {
     "@changesets/cli": "^3.0.3",
     "@sanity/browserslist-config": "^1.0.5",
-    "@sanity/icons": "^5.4.0",
-    "@sanity/pkg-utils": "^13.0.18",
-    "@sanity/plugin-kit": "^10.1.1",
-    "@sanity/ui": "^4.4.12",
+    "@sanity/pkg-utils": "^14.3.6",
+    "@sanity/plugin-kit": "^12.2.0",
     "@types/node": "^26.6.6",
     "@types/react": "^19.2.17",
-    "oxfmt": "^0.73.0",
-    "oxlint": "^1.94.0",
-    "oxlint-tsgolint": "^7.0.2007",
+    "oxfmt": "^0.82.0",
+    "oxlint": "^1.97.0",
+    "oxlint-tsgolint": "^7.0.2008",
     "playwright": "1.63.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "sanity": "^7.0.0",
+    "sanity": "^7.1.0",
     "styled-components": "^6.7.0",
     "typescript": "^6.0.3",
     "vitest": "^5.1.0"
   },
   "peerDependencies": {
-    "@sanity/icons": "^5",
-    "@sanity/ui": "^4",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "sanity": "^7.0.0"
+    "react": "^19.2.2",
+    "react-dom": "^19.2.2",
+    "sanity": "^6.28.0 || ^7.0.0"
   },
   "browserslist": "extends @sanity/browserslist-config",
   "engines": {
-    "node": ">=22.21"
+    "node": ">=22.12"
   },
   "sanityPlugin": {
     "verifyPackage": {
-      "nodeEngine": false
+      "sanityPackages": false
     }
   }
 }
