@@ -6,6 +6,7 @@
 
 - Tree rows are as compact as the Studio's native arrays: 47px per row instead of 55px, for items and references alike. The compact preview now fills the row's button directly, without extra padding around it.
 - The reference search lists its results with the same compact previews while you type, so they no longer show a subtitle.
+- An empty tree looks like the Studio's own empty array: centered text, and the error color when the list is empty but required.
 
 ## 3.0.0
 
