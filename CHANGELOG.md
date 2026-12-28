@@ -1,5 +1,12 @@
 # sanity-plugin-sortable-tree
 
+## 3.1.0
+
+### Minor Changes
+
+- Tree rows are as compact as the Studio's native arrays: 47px per row instead of 55px, for items and references alike. The compact preview now fills the row's button directly, without extra padding around it.
+- The reference search lists its results with the same compact previews while you type, so they no longer show a subtitle.
+
 ## 3.0.0
 
 ### Major Changes

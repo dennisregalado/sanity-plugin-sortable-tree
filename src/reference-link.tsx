@@ -17,10 +17,9 @@ interface Props {
 /** The row button's look, shared by the link and the plain button */
 const BUTTON_PROPS = {
   mode: 'bleed',
-  padding: 1,
-  paddingX: 2,
+  // The compact preview brings its own padding, like in the Studio's array items
+  padding: 0,
   width: 'fill',
-  style: {minHeight: 32},
 } as const
 
 /**

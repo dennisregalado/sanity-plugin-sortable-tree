@@ -71,11 +71,10 @@ export interface Props {
 const SORTABLE_PLUGINS: PluginConstructor[] = []
 const NO_TYPES: AddableType[] = []
 const NO_TARGETS: SchemaType[] = []
-// The preview button's content box: its height less its padding (4px each side)
-const UNAVAILABLE_STYLE: React.CSSProperties = {minWidth: 0, minHeight: ROW_PREVIEW_HEIGHT - 8}
+const UNAVAILABLE_STYLE: React.CSSProperties = {minWidth: 0, minHeight: ROW_PREVIEW_HEIGHT}
 const PLACEHOLDER_STYLE: React.CSSProperties = {
   minWidth: 0,
-  height: ROW_PREVIEW_HEIGHT - 8,
+  height: ROW_PREVIEW_HEIGHT,
   overflow: 'hidden',
 }
 
@@ -200,13 +199,13 @@ function TreeItemComponent({
     <Flex align="center" justify="space-between" style={{width: '100%'}}>
       {referenceId && referencedType === null ? (
         // As tall as a preview, so the row is the same size as the others
-        <Flex align="center" style={UNAVAILABLE_STYLE}>
+        <Flex align="center" paddingX={2} style={UNAVAILABLE_STYLE}>
           <Text muted size={1} textOverflow="ellipsis">
             {t('reference.unavailable')}
           </Text>
         </Flex>
       ) : referenceId ? (
-        <Box flex={1} style={{marginLeft: -8, minWidth: 0}}>
+        <Box flex={1} style={{minWidth: 0}}>
           {referencedType && referencedSchemaType ? (
             <SearchResultItemPreview
               documentId={referenceId}
@@ -224,7 +223,7 @@ function TreeItemComponent({
           )}
         </Box>
       ) : (
-        <Box style={{marginLeft: -8, minWidth: 0}}>
+        <Box style={{minWidth: 0}}>
           <MemberPreview member={member} callbacks={callbacks} />
         </Box>
       )}
@@ -333,11 +332,10 @@ function TreeItemComponent({
             <Button
               // A read-only item still opens its dialog; a read-only reference has nothing to open
               disabled={disabled || (readOnly && isReference)}
-              style={{minHeight: 32}}
               width="fill"
               mode="bleed"
-              padding={1}
-              paddingX={2}
+              // The compact preview brings its own padding, like in the Studio's array items
+              padding={0}
               onClick={handleOpen}
             >
               {rowContent}
