@@ -48,7 +48,7 @@ async function warmUp(page, handle, by = -1) {
   const y = box.y + box.height / 2
   await page.mouse.move(x, y)
   await page.mouse.down()
-  for (let i = 1; i <= 10; i++) await page.mouse.move(x + 5, y + (i / 10) * by * 55)
+  for (let i = 1; i <= 10; i++) await page.mouse.move(x + 5, y + (i / 10) * by * 47)
   await page.waitForTimeout(300)
   await page.mouse.up()
   await page.waitForTimeout(1500)
@@ -119,11 +119,11 @@ async function run() {
     await page.waitForTimeout(500)
     await mark('down')
     await page.mouse.down()
-    // Down over `rows` rows (~55px each) and back up, in small steps like a real pointer
-    for (let i = 1; i <= 60; i++) await page.mouse.move(x + 5, y + (i / 60) * testCase.rows * 55)
-    for (let i = 59; i >= 0; i--) await page.mouse.move(x + 5, y + (i / 60) * testCase.rows * 55)
+    // Down over `rows` rows (~47px each) and back up, in small steps like a real pointer
+    for (let i = 1; i <= 60; i++) await page.mouse.move(x + 5, y + (i / 60) * testCase.rows * 47)
+    for (let i = 59; i >= 0; i--) await page.mouse.move(x + 5, y + (i / 60) * testCase.rows * 47)
     // Drop one row lower than it started, so the drop writes a change
-    await page.mouse.move(x + 5, y + 55)
+    await page.mouse.move(x + 5, y + 47)
     await page.waitForTimeout(300)
     await mark('drop')
     await page.mouse.up()

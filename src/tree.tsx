@@ -99,7 +99,7 @@ const ROW_STYLE: React.CSSProperties = {listStyle: 'none'}
 const WINDOWING_THRESHOLD = 150
 
 // Row geometry, for placeholder heights of rows that haven't been on screen yet
-const ROW_HEIGHT = 51
+const ROW_HEIGHT = 43
 const ROW_GAP = 4
 /** A nested list's "Add item" button, or its "Show all N items" toggle */
 const LIST_ROW_HEIGHT = 33
@@ -190,6 +190,7 @@ export function Tree({
     renderPreview,
     resolveInitialValue,
     schemaType,
+    validation,
   } = props
   // Sanity's own array options apply to the whole tree
   const sortable = schemaType.options?.sortable !== false
@@ -614,16 +615,27 @@ export function Tree({
     )
   }
 
+  const isEmptyWithError =
+    !renderTree.length && validation.some((marker) => marker.level === 'error')
+
   return (
     <DragDropProvider {...drag.providerProps}>
       <Stack gap={2}>
-        <Card ref={containerRef} border padding={1} radius={2}>
+        <Card
+          ref={containerRef}
+          border
+          padding={1}
+          radius={2}
+          // An empty list has no rows to show its own errors on (e.g. a required field)
+          tone={isEmptyWithError ? 'critical' : undefined}
+        >
           <Grid gap={1} as="ul" style={{listStyle: 'none', margin: 0, padding: 0}}>
             {renderTree.length ? (
               renderTree.map((node) => renderTreeNode(node))
             ) : (
-              <Box padding={2} flex={1}>
-                <Text size={1} muted>
+              // Like the Studio's own empty array
+              <Box as="li" padding={2}>
+                <Text align="center" size={1} muted>
                   {t('no-items')}
                 </Text>
               </Box>

@@ -34,8 +34,8 @@ import {isRecord} from './utils'
 type SanityClient = ReturnType<Workspace['getClient']>
 
 const API_VERSION = '2025-02-19'
-/** Height of a row's preview button (a compact preview in a `padding={1}` bleed button) */
-export const ROW_PREVIEW_HEIGHT = 41
+/** Height of a row's preview button: the Studio's compact preview, with its own padding */
+export const ROW_PREVIEW_HEIGHT = 33
 /** Documents listed before anything is typed, and matches listed for a search */
 const LIMIT = 20
 
@@ -362,7 +362,7 @@ export function ReferenceSearch({to, options, path, autoFocus, readOnly, onPick,
               key={target.id}
               mode="bleed"
               width="fill"
-              padding={1}
+              padding={0}
               selected={index === active}
               onMouseEnter={() => setActive(index)}
               onClick={() => pick(target)}
@@ -370,7 +370,7 @@ export function ReferenceSearch({to, options, path, autoFocus, readOnly, onPick,
               <SearchResultItemPreview
                 documentId={target.id}
                 documentType={target.type}
-                layout={query.trim() ? 'default' : 'compact'}
+                layout="compact"
                 perspective={perspective.perspectiveStack}
                 schemaType={schemaType}
                 showBadge={false}
