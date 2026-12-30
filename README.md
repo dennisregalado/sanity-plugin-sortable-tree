@@ -44,6 +44,7 @@ npm install sanity-plugin-sortable-tree
 
 | sanity-plugin-sortable-tree | Sanity Studio | React    | Node.js | @sanity/ui | @sanity/icons |
 | --------------------------- | ------------- | -------- | ------- | ---------- | ------------- |
+| 4.x                         | ≥ 6.28 or 7.x | ≥ 19.2.2 | ≥ 22.12 | 4.x        | 5.x           |
 | 3.x                         | 7.x           | ≥ 19.3.1 | ≥ 22.21 | 4.x        | 5.x           |
 | 2.x                         | 6.x           | ≥ 19.2   |         | 4.x        | 5.x           |
 | 1.x                         | 5.x           | 18 / 19  |         | 3.x        | 3.x           |
@@ -52,7 +53,7 @@ npm install sanity-plugin-sortable-tree
 plugin uses the Studio's own copies. On an older Studio, install the plugin's matching major:
 
 ```sh
-# Sanity Studio v6
+# Sanity Studio 6.0 to 6.27
 npm install sanity-plugin-sortable-tree@^2
 # Sanity Studio v5
 npm install sanity-plugin-sortable-tree@^1
