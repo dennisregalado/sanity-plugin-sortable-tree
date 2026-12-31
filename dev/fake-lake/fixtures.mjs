@@ -10,6 +10,11 @@ const item = (key, title, url, children) => ({
   ...(children ? {children} : {}),
 })
 
+const section = (key, title, url, children) => ({
+  ...item(key, title, url, children),
+  _type: 'sectionItem',
+})
+
 const mainMenu = [
   item('home', 'Home', '/'),
   item('shop', 'Shop', '/shop', [
@@ -146,19 +151,24 @@ export const fixtures = [
     ],
   },
   {_id: 'menu-main', _type: 'menu', title: 'Main menu', items: mainMenu},
-  // Items hidden with the row's eye button: Sale, and About (Team inside it fades too)
+  // Sections hidden with the row's eye button: Sale, and About (Team inside it fades too).
+  // The divider has no `hidden` field, so it gets no eye.
   {
-    _id: 'menu-visibility',
-    _type: 'menu',
-    title: 'Hidden items',
+    _id: 'sections-visibility',
+    _type: 'sectionsMenu',
+    title: 'Hidden sections',
     items: [
-      item('home', 'Home', '/'),
-      item('shop', 'Shop', '/shop', [
-        item('men', 'Men', '/shop/men'),
-        {...item('sale', 'Sale', '/shop/sale'), hidden: true},
+      section('home', 'Home', '/'),
+      section('shop', 'Shop', '/shop', [
+        section('men', 'Men', '/shop/men'),
+        {...section('sale', 'Sale', '/shop/sale'), hidden: true},
       ]),
-      {...item('about', 'About', '/about', [item('team', 'Team', '/about/team')]), hidden: true},
-      item('contact', 'Contact', '/contact'),
+      {_key: 'divider', _type: 'menuDivider', label: 'Company'},
+      {
+        ...section('about', 'About', '/about', [section('team', 'Team', '/about/team')]),
+        hidden: true,
+      },
+      section('contact', 'Contact', '/contact'),
     ],
   },
   {_id: 'menu-empty', _type: 'menu', title: 'Empty menu', items: []},

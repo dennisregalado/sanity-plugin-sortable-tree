@@ -436,13 +436,12 @@ function TreeItemComponent({
           {onToggleHidden && !searching && ((showActions && !isDisabled) || hidden) && (
             <Tooltip
               content={
-                <Text muted size={1}>
-                  {hidden ? t('visibility.show') : t('visibility.hide')}
-                </Text>
+                // Like the Topicals sections array's eye: plain text, below the button
+                <Text size={1}>{hidden ? t('visibility.show') : t('visibility.hide')}</Text>
               }
               animate
               fallbackPlacements={['right', 'left']}
-              placement="top"
+              placement="bottom"
               portal
             >
               <Button

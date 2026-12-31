@@ -13,6 +13,7 @@ import {
   getPublishedId,
   insert,
   type Path,
+  type SchemaType,
   set,
   setIfMissing,
   unset,
@@ -158,6 +159,18 @@ function useCollapseStorageKey(path: Path): string | undefined {
     typeof documentId === 'string' ? getPublishedId(documentId) : undefined,
     pathToString(path),
   ])
+}
+
+/** Whether an item type declares the boolean `hidden` field that the row's eye button sets */
+function hasHiddenField(schemaType: SchemaType): boolean {
+  if (!('fields' in schemaType) || !Array.isArray(schemaType.fields)) return false
+  return schemaType.fields.some(
+    (field: unknown) =>
+      isRecord(field) &&
+      field.name === 'hidden' &&
+      isRecord(field.type) &&
+      field.type.jsonType === 'boolean',
+  )
 }
 
 /** Whether an item is hidden with the row's eye button (`hidden: true`) */
@@ -658,12 +671,13 @@ export function Tree({
   ): React.ReactNode {
     const member = memberById.get(node.id)
     const hidden = isHiddenItem(member?.item.value)
-    // Hiding writes a field on the item: references (just a pointer) and read-only items have none
+    // Only item types that declare a `hidden` field (usually hidden itself) get the eye, so
+    // hiding never writes a field the schema doesn't know. References have no fields of their own.
     const canToggleHidden =
       visibilityToggle &&
       !readOnly &&
       member !== undefined &&
-      !isReferenceType(member.item.schemaType)
+      hasHiddenField(member.item.schemaType)
     const nestable = getChildrenArrayType(member?.item.schemaType, childrenField) !== undefined
     const hasChildren = nestable && (treeMeta.hasChildren.has(node.id) || node.children.length > 0)
     const isCollapsed = collapsedKeys.has(node.id)

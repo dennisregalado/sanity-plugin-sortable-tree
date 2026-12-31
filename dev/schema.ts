@@ -17,6 +17,24 @@ const menuItem = defineType({
   preview: {select: {title: 'title', subtitle: 'url'}},
 })
 
+/** A menu item with a hidden `hidden` field: its rows get the eye button that hides and shows it */
+const sectionItem = defineType({
+  name: 'sectionItem',
+  title: 'Section',
+  type: 'object',
+  fields: [
+    defineField({name: 'hidden', title: 'Hidden', type: 'boolean', hidden: true}),
+    defineField({name: 'title', type: 'string'}),
+    defineField({name: 'url', type: 'string'}),
+    defineField({
+      name: 'children',
+      type: 'array',
+      of: [defineArrayMember({type: 'sectionItem'})],
+    }),
+  ],
+  preview: {select: {title: 'title', subtitle: 'url'}},
+})
+
 const menuDivider = defineType({
   name: 'menuDivider',
   title: 'Divider',
@@ -129,6 +147,7 @@ const title = defineField({name: 'title', type: 'string'})
 
 export const schemaTypes = [
   menuItem,
+  sectionItem,
   menuDivider,
   fieldsItem,
   menuTree,
@@ -164,6 +183,21 @@ export const schemaTypes = [
         of: [defineArrayMember({type: 'menuItem'})],
         options: {tree: true, maxDepth: 3},
         validation: (rule) => rule.custom(validateTreeDepth()),
+      }),
+    ],
+  }),
+  // Sections (with a `hidden` field) get the eye button; dividers (without one) don't
+  defineType({
+    name: 'sectionsMenu',
+    title: 'Sections',
+    type: 'document',
+    fields: [
+      title,
+      defineField({
+        name: 'items',
+        type: 'array',
+        of: [defineArrayMember({type: 'sectionItem'}), defineArrayMember({type: 'menuDivider'})],
+        options: {tree: true},
       }),
     ],
   }),

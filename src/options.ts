@@ -14,8 +14,10 @@ export interface SortableTreeArrayOptions {
    */
   childrenField?: string
   /**
-   * Show the eye button that hides and shows an item (default `true`). Hiding sets `hidden: true`
-   * on the item; showing it again removes `hidden`. Hidden items fade in the tree.
+   * Show the eye button that hides and shows an item (default `true`). Only item types with a
+   * boolean `hidden` field get it (declare it with `hidden: true` to keep it out of the form).
+   * Hiding sets `hidden: true` on the item; showing it again removes `hidden`. Hidden items fade
+   * in the tree.
    */
   visibilityToggle?: boolean
 }
