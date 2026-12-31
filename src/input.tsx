@@ -57,7 +57,11 @@ export function SortableTreeInput(props: ArrayOfObjectsInputProps): React.JSX.El
         setHiddenTop(row.getBoundingClientRect().top - container.getBoundingClientRect().top)
       }
       onItemOpen([...path, ...itemPath])
-      if (focusPath) onPathFocus(focusPath)
+      if (focusPath) {
+        onPathFocus(focusPath)
+        // The dialog moves focus into itself once it has mounted: focus the field again after that
+        setTimeout(() => onPathFocus(focusPath), 150)
+      }
     },
     [onItemOpen, onPathFocus, path],
   )

@@ -41,6 +41,7 @@ import {sortableTreeLocaleNamespace} from './i18n'
 import {ItemsToggle} from './items-toggle'
 import {type RenderCallbacks} from './member-preview'
 import {NewTreeItem} from './new-tree-item'
+import type {SortableTreeArrayOptions} from './options'
 import {
   getAppendPatches,
   getArrayAt,
@@ -159,6 +160,17 @@ function useCollapseStorageKey(path: Path): string | undefined {
     typeof documentId === 'string' ? getPublishedId(documentId) : undefined,
     pathToString(path),
   ])
+}
+
+/** `options.focusField` for an item, as path segments (`'link.url'` → `['link', 'url']`) */
+function resolveFocusField(
+  option: SortableTreeArrayOptions['focusField'],
+  member: ArrayOfObjectsItemMember,
+): string[] | undefined {
+  const value = isRecord(member.item.value) ? member.item.value : {}
+  const field =
+    typeof option === 'function' ? option({value, type: member.item.schemaType.name}) : option
+  return field ? field.split('.').filter(Boolean) : undefined
 }
 
 /** Whether an item type declares the boolean `hidden` field that the row's eye button sets */
@@ -441,8 +453,10 @@ export function Tree({
 
   // The row handlers read what they need from here, so they stay the same between renders and
   // editing one item doesn't re-render every row
+  const focusFieldOption = schemaType.options?.focusField
   const latest = useLatest({
     canAddItemToParent,
+    focusFieldOption,
     childrenField,
     getFormValue,
     onCopy,
@@ -617,12 +631,21 @@ export function Tree({
       const itemPath = current.treeMeta.pathById.get(id)
       if (!current.onItemOpen || !itemPath) return
 
-      // Focus the first field, as the tree always has (fieldsets and groups aren't fields)
-      const firstField = current.memberById
-        .get(id)
-        ?.item.members.find((member): member is FieldMember => member.kind === 'field')?.name
+      // Focus `options.focusField` when the item has it, else its first field (fieldsets and
+      // groups aren't fields)
+      const member = current.memberById.get(id)
+      const fields = member?.item.members.filter(
+        (fieldMember): fieldMember is FieldMember => fieldMember.kind === 'field',
+      )
+      const focusField = member && resolveFocusField(current.focusFieldOption, member)
+      const focusPath =
+        focusField && fields?.some((field) => field.name === focusField[0])
+          ? focusField
+          : fields?.[0]
+            ? [fields[0].name]
+            : undefined
 
-      current.onItemOpen(itemPath, firstField ? [...itemPath, firstField] : undefined, id)
+      current.onItemOpen(itemPath, focusPath ? [...itemPath, ...focusPath] : undefined, id)
     },
     [latest],
   )

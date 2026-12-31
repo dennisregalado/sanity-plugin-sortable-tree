@@ -20,6 +20,25 @@ export interface SortableTreeArrayOptions {
    * in the tree.
    */
   visibilityToggle?: boolean
+  /**
+   * The field to focus when an item opens in its dialog (default: the item's first field). A
+   * path from the item, with dots for nested fields, like `'link.url'`. Or a function of the item
+   * that returns one, to pick a field per item type or value. Items without that field fall back
+   * to their first field.
+   */
+  focusField?: string | ((item: TreeFocusFieldContext) => string | undefined)
+}
+
+/**
+ * What `options.focusField` gets when it's a function.
+ *
+ * @public
+ */
+export interface TreeFocusFieldContext {
+  /** The item's value */
+  value: Record<string, unknown>
+  /** The item's type name, like `'navItem'` */
+  type: string
 }
 
 declare module 'sanity' {

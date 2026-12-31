@@ -214,7 +214,13 @@ export const schemaTypes = [
         name: 'items',
         type: 'array',
         of: [defineArrayMember({type: 'linkItem'})],
-        options: {tree: true},
+        // Opening an item goes straight to the link picker's URL search. Links to a page fall
+        // back to the first field: the picker's page preview doesn't take focus from the Studio
+        options: {
+          tree: true,
+          focusField: ({value}) =>
+            isRecord(value.link) && value.link.reference ? undefined : 'link.url',
+        },
       }),
     ],
   }),
@@ -388,3 +394,7 @@ export const schemaTypes = [
     ],
   }),
 ]
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null
+}
