@@ -35,6 +35,23 @@ const sectionItem = defineType({
   preview: {select: {title: 'title', subtitle: 'url'}},
 })
 
+/** A menu item whose link is a `sanity-plugin-link-picker` field (label, URL or page) */
+const linkItem = defineType({
+  name: 'linkItem',
+  title: 'Link',
+  type: 'object',
+  icon: LinkIcon,
+  fields: [
+    defineField({name: 'hidden', title: 'Hidden', type: 'boolean', hidden: true}),
+    defineField({name: 'link', type: 'link'}),
+    defineField({name: 'children', type: 'array', of: [defineArrayMember({type: 'linkItem'})]}),
+  ],
+  preview: {
+    select: {label: 'link.label', url: 'link.url', pageTitle: 'link.reference.title'},
+    prepare: ({label, url, pageTitle}) => ({title: label || pageTitle || url}),
+  },
+})
+
 const menuDivider = defineType({
   name: 'menuDivider',
   title: 'Divider',
@@ -148,6 +165,7 @@ const title = defineField({name: 'title', type: 'string'})
 export const schemaTypes = [
   menuItem,
   sectionItem,
+  linkItem,
   menuDivider,
   fieldsItem,
   menuTree,
@@ -183,6 +201,20 @@ export const schemaTypes = [
         of: [defineArrayMember({type: 'menuItem'})],
         options: {tree: true, maxDepth: 3},
         validation: (rule) => rule.custom(validateTreeDepth()),
+      }),
+    ],
+  }),
+  defineType({
+    name: 'linksMenu',
+    title: 'Links menu',
+    type: 'document',
+    fields: [
+      title,
+      defineField({
+        name: 'items',
+        type: 'array',
+        of: [defineArrayMember({type: 'linkItem'})],
+        options: {tree: true},
       }),
     ],
   }),

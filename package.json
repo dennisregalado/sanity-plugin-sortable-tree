@@ -73,6 +73,7 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "sanity": "^7.0.0",
+    "sanity-plugin-link-picker": "^3.2.0",
     "styled-components": "^6.7.0",
     "typescript": "^6.0.3",
     "vitest": "^5.1.0"

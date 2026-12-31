@@ -1,4 +1,5 @@
 import {defineConfig} from 'sanity'
+import {documents, linkPicker, route} from 'sanity-plugin-link-picker'
 import {structureTool} from 'sanity/structure'
 
 import {sortableTree} from '../src'
@@ -17,6 +18,11 @@ export default defineConfig({
   projectId: 'fakelake',
   dataset: 'test',
   apiHost: `https://localhost:${FAKE_LAKE_PORT}`,
-  plugins: [structureTool(), sortableTree()],
+  plugins: [
+    structureTool(),
+    sortableTree(),
+    // For the "Links menu": tree items with a link picker field, edited in the item dialog
+    linkPicker([route('Home', '/'), route('Shop', '/shop'), documents('Pages', 'page')]),
+  ],
   schema: {types: schemaTypes},
 })
