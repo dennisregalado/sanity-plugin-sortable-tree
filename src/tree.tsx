@@ -8,13 +8,17 @@ import {
   type ArrayOfObjectsInputProps,
   type ArrayOfObjectsItemMember,
   type FieldMember,
+  type FormDocumentValue,
   type FormPatch,
   getPublishedId,
+  insert,
   type Path,
   setIfMissing,
+  useCopyPaste,
   useCurrentUser,
   useDataset,
   useFormValue,
+  useGetFormValue,
   useProjectId,
   useWorkspace,
 } from 'sanity'
@@ -66,6 +70,7 @@ import {
   getTreeItemId,
   isRecord,
   isTreeItem,
+  regenerateKeys,
   walkTree,
 } from './utils'
 
@@ -153,6 +158,10 @@ function useCollapseStorageKey(path: Path): string | undefined {
   ])
 }
 
+function isFormDocumentValue(value: unknown): value is FormDocumentValue {
+  return isRecord(value) && typeof value._id === 'string' && typeof value._type === 'string'
+}
+
 /** A ref holding the latest `value`, for event handlers that must stay the same between renders */
 function useLatest<T>(value: T): React.RefObject<T> {
   const ref = useRef(value)
@@ -197,6 +206,20 @@ export function Tree({
   const disabledActions = schemaType.options?.disableActions
   const addDisabled = disabledActions?.includes('add') ?? false
   const removeDisabled = disabledActions?.includes('remove') ?? false
+  const copyDisabled = disabledActions?.includes('copy') ?? false
+  const duplicateDisabled = disabledActions?.includes('duplicate') ?? false
+  const insertBeforeDisabled = disabledActions?.includes('addBefore') ?? false
+  const insertAfterDisabled = disabledActions?.includes('addAfter') ?? false
+  // The row menu's "Add item before" and "Add item after", without the ones `disableActions` lists
+  const insertPositions = useMemo(
+    () =>
+      (['before', 'after'] as const).filter((position) =>
+        position === 'before' ? !insertBeforeDisabled : !insertAfterDisabled,
+      ),
+    [insertAfterDisabled, insertBeforeDisabled],
+  )
+  const {onCopy} = useCopyPaste()
+  const getFormValue = useGetFormValue()
   const renderCallbacks = useMemo<RenderCallbacks>(
     () => ({
       renderAnnotation,
@@ -399,6 +422,9 @@ export function Tree({
   const latest = useLatest({
     canAddItemToParent,
     childrenField,
+    getFormValue,
+    onCopy,
+    path,
     getListLimit,
     getListType,
     items,
@@ -419,28 +445,49 @@ export function Tree({
     [cancelProjection, toggleCollapsed],
   )
 
-  const handleAddItem = useCallback(
-    (parentId: string | null, typeName?: string) => {
+  /**
+   * Adds an item of `typeName` to the list of `parentId`: last, or next to its item keyed `at.key`.
+   * `item` (with its nested items) takes the place of a new empty item, for "Duplicate".
+   */
+  const insertItem = useCallback(
+    (
+      parentId: string | null,
+      typeName?: string,
+      at?: {position: 'before' | 'after'; key: string},
+      item?: Item,
+    ) => {
       const current = latest.current
       cancelProjection()
 
       if (!current.canAddItemToParent(parentId)) return
 
-      const itemType = getArrayMemberType(current.getListType(parentId), typeName)
+      const itemType = getArrayMemberType(current.getListType(parentId), item?._type ?? typeName)
       const parentPath = parentId === null ? null : current.treeMeta.pathById.get(parentId)
       if (!itemType || parentPath === undefined) return
 
       const childrenPath = getChildrenPath(parentPath, current.childrenField)
-      const key = randomKey(12)
+      const newItem: Item = item ?? {_key: randomKey(12), _type: itemType.name}
+      const key = newItem._key
       const itemPath: Path = [...childrenPath, {_key: key}]
 
-      current.onPatch(getAppendPatches({_key: key, _type: itemType.name}, childrenPath))
-      // The new item goes last: show the whole list, like the Studio's arrays do for a new item
+      current.onPatch(
+        at
+          ? [
+              ...(childrenPath.length ? [setIfMissing([], childrenPath)] : []),
+              insert([newItem], at.position, [...childrenPath, {_key: at.key}]),
+            ]
+          : getAppendPatches(newItem, childrenPath),
+      )
+      // The new item may land past the list's "Show all N items": show the whole list, like the
+      // Studio's arrays do for a new item
       if (getArrayAt(current.items, childrenPath).length + 1 > current.getListLimit(parentId)) {
         expandList(listKey(parentId))
       }
-      setAddedReferenceId(isReferenceType(itemType) ? getTreeItemId(parentId, key) : null)
+      // A new (empty) reference shows its search; a duplicate already points to a document
+      setAddedReferenceId(!item && isReferenceType(itemType) ? getTreeItemId(parentId, key) : null)
       if (parentId !== null) expand(parentId)
+      // A duplicate keeps its values: no initial value to fill in
+      if (item) return
 
       // Like the Studio's own array input: insert right away, then fill in the schema's
       // initial value. `setIfMissing` keeps anything the user typed in the meantime.
@@ -465,6 +512,67 @@ export function Tree({
       void applyInitialValue()
     },
     [cancelProjection, expand, expandList, latest],
+  )
+
+  const handleAddItem = useCallback(
+    (parentId: string | null, typeName?: string) => insertItem(parentId, typeName),
+    [insertItem],
+  )
+
+  /** The item at a tree id, and its key, in its parent's list */
+  const getItem = useCallback(
+    (id: string): Item | undefined => {
+      const current = latest.current
+      const itemPath = current.treeMeta.pathById.get(id)
+      const keySegment = itemPath?.[itemPath.length - 1]
+      if (!itemPath || !isRecord(keySegment) || typeof keySegment._key !== 'string')
+        return undefined
+      const key = keySegment._key
+      return getArrayAt(current.items, itemPath.slice(0, -1)).find((item) => item._key === key)
+    },
+    [latest],
+  )
+
+  // The row menu's "Add item before" and "Add item after": a sibling in the item's own list
+  const handleInsert = useCallback(
+    (id: string, position: 'before' | 'after', typeName?: string) => {
+      const item = getItem(id)
+      if (item) insertItem(getParentId(id), typeName, {position, key: item._key})
+    },
+    [getItem, insertItem],
+  )
+
+  // "Duplicate": a copy of the item and everything nested in it, with new keys, right after it
+  const handleDuplicate = useCallback(
+    (id: string) => {
+      const item = getItem(id)
+      if (item) {
+        insertItem(
+          getParentId(id),
+          undefined,
+          {position: 'after', key: item._key},
+          regenerateKeys(item),
+        )
+      }
+    },
+    [getItem, insertItem],
+  )
+
+  // "Copy": the item (with its nested items) to the Studio's clipboard, like its arrays' items, to
+  // paste with the field's "Paste" action
+  const handleCopy = useCallback(
+    (id: string) => {
+      const current = latest.current
+      const itemPath = current.treeMeta.pathById.get(id)
+      if (!itemPath) return
+      const documentValue = current.getFormValue([])
+      if (!isFormDocumentValue(documentValue)) return
+      void current.onCopy([...current.path, ...itemPath], documentValue, {
+        context: {source: 'arrayItem'},
+        patchType: 'append',
+      })
+    },
+    [latest],
   )
 
   const handleItemOpen = useCallback(
@@ -556,11 +664,20 @@ export function Tree({
             onItemPatch={handleItemPatch}
             autoFocusSearch={addedReferenceId === node.id}
             onRemove={removeDisabled ? undefined : handleRemove}
+            onCopy={copyDisabled ? undefined : handleCopy}
+            onDuplicate={
+              duplicateDisabled || !canAddItemToParent(node.parentId) ? undefined : handleDuplicate
+            }
+            onInsert={
+              insertPositions.length && canAddItemToParent(node.parentId) ? handleInsert : undefined
+            }
+            insertPositions={insertPositions}
+            siblingTypes={getAddableTypes(getListType(node.parentId))}
             sortable={sortable}
             canHover={canHover}
             callbacks={renderCallbacks}
-            // Items with children add to their nested list with its own "Add item" button
-            onAddChild={!hasChildren && hasAddRow(node) ? handleAddItem : undefined}
+            // "Add nested item" in the row's menu: for any item that can still have nested items
+            onAddChild={nestable && hasAddRow(node) ? handleAddItem : undefined}
             childTypes={getAddableTypes(getListType(node.id))}
           />
         )}

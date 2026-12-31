@@ -256,6 +256,20 @@ export const schemaTypes = [
     ],
   }),
   defineType({
+    // The Studio's own array input with page references: the reference for the reference rows' menu
+    name: 'nativePageMenu',
+    title: 'Native page menu',
+    type: 'document',
+    fields: [
+      title,
+      defineField({
+        name: 'items',
+        type: 'array',
+        of: [defineArrayMember({type: 'navItem'}), pageReference],
+      }),
+    ],
+  }),
+  defineType({
     name: 'readOnlyPageMenu',
     title: 'Read-only page menu',
     type: 'document',

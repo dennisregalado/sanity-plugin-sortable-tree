@@ -63,6 +63,12 @@ async function dragRow(page, field, text, dx, dy) {
   await page.mouse.up()
 }
 
+/** Opens the row's "Show more" menu and picks `item` (the row must be hovered first) */
+async function chooseFromRowMenu(page, row, item) {
+  await row.getByRole('button', {name: 'Show more'}).first().click()
+  await page.getByRole('menuitem', {name: item, exact: true}).click()
+}
+
 /** Picks the document titled `title` in the open reference search */
 async function pickInSearch(page, query, title) {
   await page.keyboard.type(query, {delay: 50})
@@ -91,7 +97,7 @@ const tests = {
   'removes an item with a single unset': async (page, field) => {
     const row = rowOf(field, 'Sale')
     await row.getByText('Sale', {exact: true}).first().hover()
-    await row.getByRole('button', {name: 'Remove'}).click()
+    await chooseFromRowMenu(page, row, 'Remove')
 
     const draft = await waitFor(async () => {
       const doc = await lake.doc('drafts.menu-main')
@@ -165,7 +171,7 @@ const tests = {
   'adds a nested item to an item without children': async (page, field) => {
     const row = rowOf(field, 'Home')
     await row.getByText('Home', {exact: true}).first().hover()
-    await row.getByRole('button', {name: 'Add nested item'}).click()
+    await chooseFromRowMenu(page, row, 'Add nested item')
 
     const draft = await waitFor(async () => {
       const doc = await lake.doc('drafts.menu-main')
@@ -174,6 +180,108 @@ const tests = {
 
     assert.equal(draft.items[0].children[0]._type, 'menuItem')
     assert.deepEqual(keys(draft.items), ['home', 'shop', 'about', 'contact'])
+  },
+
+  'adds a nested item to an item that already has children, from its menu': async (page, field) => {
+    const row = rowOf(field, 'About')
+    await row.getByText('About', {exact: true}).first().hover()
+    await chooseFromRowMenu(page, row, 'Add nested item')
+
+    const draft = await waitFor(async () => {
+      const doc = await lake.doc('drafts.menu-main')
+      return doc && doc.items[2].children?.length === 2 && doc
+    }, 'a second child under About')
+    // Last in the list, like the list's own "Add item"
+    assert.equal(draft.items[2].children[0]._key, 'team')
+    assert.equal(draft.items[2].children[1]._type, 'menuItem')
+  },
+
+  'adds items before and after an item, in its own list': async (page, field) => {
+    const row = rowOf(field, 'Men')
+    await row.getByText('Men', {exact: true}).first().hover()
+    await chooseFromRowMenu(page, row, 'Add item before')
+    await waitFor(async () => {
+      const doc = await lake.doc('drafts.menu-main')
+      return doc?.items[1].children.length === 4
+    }, 'an item before Men')
+
+    await page.mouse.move(1, 1)
+    await row.getByText('Men', {exact: true}).first().hover()
+    await chooseFromRowMenu(page, row, 'Add item after')
+    const draft = await waitFor(async () => {
+      const doc = await lake.doc('drafts.menu-main')
+      return doc?.items[1].children.length === 5 && doc
+    }, 'an item after Men')
+
+    const children = keys(draft.items[1].children)
+    assert.equal(children[0], 'women')
+    assert.equal(children[2], 'men')
+    assert.equal(children[4], 'sale')
+    assert.ok(![children[1], children[3]].some((key) => ['women', 'men', 'sale'].includes(key)))
+    const patches = await sentPatches()
+    assert.ok(
+      patches.some((patch) => patch.insert?.before === 'items[_key=="shop"].children[_key=="men"]'),
+      `expected an insert before Men, got ${JSON.stringify(patches)}`,
+    )
+    assert.ok(
+      patches.some((patch) => patch.insert?.after === 'items[_key=="shop"].children[_key=="men"]'),
+      `expected an insert after Men, got ${JSON.stringify(patches)}`,
+    )
+  },
+
+  'duplicates an item with its nested items, under new keys': async (page, field) => {
+    const row = rowOf(field, 'Women')
+    await row.getByText('Women', {exact: true}).first().hover()
+    await chooseFromRowMenu(page, row, 'Duplicate')
+
+    const draft = await waitFor(async () => {
+      const doc = await lake.doc('drafts.menu-main')
+      return doc?.items[1].children.length === 4 && doc
+    }, 'a copy of Women')
+    const [women, copy] = draft.items[1].children
+    assert.equal(women._key, 'women')
+    assert.notEqual(copy._key, 'women')
+    assert.equal(copy.title, 'Women')
+    assert.deepEqual(
+      copy.children.map((child) => child.title),
+      women.children.map((child) => child.title),
+    )
+    assert.ok(copy.children.every((child) => !keys(women.children).includes(child._key)))
+  },
+
+  'picks the type of an item added before another, when the list has several': {
+    doc: ['mixedMenu', 'menu-mixed'],
+    run: async (page, field) => {
+      const row = rowOf(field, 'Home')
+      await row.getByText('Home', {exact: true}).first().hover()
+      await chooseFromRowMenu(page, row, 'Add item after...')
+      await page.getByRole('menuitem', {name: 'Divider', exact: true}).click()
+
+      const draft = await waitFor(async () => {
+        const doc = await lake.doc('drafts.menu-mixed')
+        return doc?.items.length === 4 && doc
+      }, 'a divider after Home')
+      assert.equal(draft.items[0]._key, 'home')
+      assert.equal(draft.items[1]._type, 'menuDivider')
+      assert.equal(draft.items[2]._key, 'divider')
+    },
+  },
+
+  'keeps the row menu hidden until the row is hovered': async (page, field) => {
+    const row = rowOf(field, 'Home')
+    assert.equal(await row.getByRole('button', {name: 'Show more'}).count(), 0)
+    await row.getByText('Home', {exact: true}).first().hover()
+    await row.getByRole('button', {name: 'Show more'}).first().click()
+    // The menu stays open (and its button with it) while the pointer is on the menu
+    await page.getByRole('menuitem', {name: 'Duplicate'}).hover()
+    await page.waitForTimeout(300)
+    assert.equal(await page.getByRole('menuitem', {name: 'Duplicate'}).count(), 1)
+    // (Escape would put keyboard focus back on the button, which keeps it showing)
+    await page.mouse.click(1, 1)
+    await waitFor(
+      async () => (await row.getByRole('button', {name: 'Show more'}).count()) === 0,
+      'the menu button to hide once the row is left',
+    )
   },
 
   'shows the first 4 items of each list, then "Show all N items"': {
@@ -278,11 +386,7 @@ const tests = {
       // Let the rows that just mounted settle before hovering
       await page.waitForTimeout(800)
       await last.hover()
-      await last
-        .locator('xpath=ancestor::li[1]')
-        .getByRole('button', {name: 'Remove'})
-        .first()
-        .click()
+      await chooseFromRowMenu(page, last.locator('xpath=ancestor::li[1]'), 'Remove')
 
       const draft = await waitFor(async () => {
         const doc = await lake.doc('drafts.menu-big')
@@ -490,12 +594,12 @@ const tests = {
 
       // Escape leaves the search and keeps the reference
       await shoes.getByText('Shoes', {exact: true}).first().hover()
-      await shoes.getByRole('button', {name: 'Replace reference'}).click()
+      await chooseFromRowMenu(page, shoes, 'Replace')
       await page.keyboard.press('Escape')
       await shoes.getByText('Shoes', {exact: true}).first().waitFor()
 
       await shoes.getByText('Shoes', {exact: true}).first().hover()
-      await shoes.getByRole('button', {name: 'Replace reference'}).click()
+      await chooseFromRowMenu(page, shoes, 'Replace')
       await waitFor(
         () =>
           page.evaluate(
@@ -570,7 +674,7 @@ const tests = {
     run: async (page, field) => {
       const row = rowOf(field, 'Bags')
       await row.getByText('Bags', {exact: true}).first().hover()
-      await row.getByRole('button', {name: 'Remove'}).click()
+      await chooseFromRowMenu(page, row, 'Remove')
 
       const draft = await waitFor(async () => {
         const doc = await lake.doc('drafts.menu-pages')
@@ -589,10 +693,10 @@ const tests = {
   'opens a read-only item in the Studio dialog': {
     doc: ['readOnlyMenu', 'menu-readonly'],
     run: async (page, field) => {
-      // No drag handle, Edit or Remove to act on, but the item still opens to read its fields
+      // No drag handle or menu to act on, but the item still opens to read its fields
       const row = rowOf(field, 'Women')
       await row.getByText('Women', {exact: true}).first().hover()
-      assert.equal(await row.getByRole('button', {name: 'Remove'}).count(), 0)
+      assert.equal(await row.getByRole('button', {name: 'Show more'}).count(), 0)
       await row.getByText('Women', {exact: true}).first().click()
       const dialog = page.getByRole('dialog').last()
       await dialog.waitFor()
@@ -655,7 +759,7 @@ const tests = {
       // ...and it can be removed
       const row = rowOf(field, 'Level 4')
       await row.getByText('Level 4', {exact: true}).first().hover()
-      await row.getByRole('button', {name: 'Remove'}).first().click()
+      await chooseFromRowMenu(page, row, 'Remove')
       await waitFor(async () => {
         const doc = await lake.doc('drafts.menu-deep')
         return doc && !doc.items[0].children[0].children[0].children?.length && doc
@@ -689,7 +793,7 @@ const tests = {
       // Home has no subpages yet: its row adds the first one
       const home = rowOf(field, 'Home')
       await home.getByText('Home', {exact: true}).first().hover()
-      await home.getByRole('button', {name: 'Add nested item'}).click()
+      await chooseFromRowMenu(page, home, 'Add nested item')
       await waitFor(async () => {
         const doc = await lake.doc('drafts.sitemap-main')
         return doc?.items[0].subpages?.length === 1 && doc

@@ -3,9 +3,7 @@ import {useSortable} from '@dnd-kit/react/sortable'
 import {ChevronDownIcon} from '@sanity/icons/ChevronDown'
 import {ChevronRightIcon} from '@sanity/icons/ChevronRight'
 import {DragHandleIcon} from '@sanity/icons/DragHandle'
-import {EditIcon} from '@sanity/icons/Edit'
 import {ErrorOutlineIcon} from '@sanity/icons/ErrorOutline'
-import {TrashIcon} from '@sanity/icons/Trash'
 import {WarningOutlineIcon} from '@sanity/icons/WarningOutline'
 import {Box, Button, Card, Flex, Stack, Text} from '@sanity/ui'
 import {Tooltip} from '@sanity/ui/tooltip'
@@ -25,8 +23,8 @@ import {SearchResultItemPreview} from 'sanity/_dangerously_use_private_internals
 import {useTranslation} from 'sanity/i18n'
 
 import {sortableTreeLocaleNamespace} from './i18n'
+import {ItemMenu} from './item-menu'
 import {MemberPreview, type RenderCallbacks} from './member-preview'
-import {AddChildButton} from './new-tree-item'
 import type {PatchInput} from './patches'
 import {ReferenceLinkButton} from './reference-link'
 import {
@@ -47,6 +45,16 @@ export interface Props {
   index: number
   disabled?: boolean
   onRemove?: (id: string) => void
+  /** Copies the item (with its nested items) to the Studio's clipboard */
+  onCopy?: (id: string) => void
+  /** Adds a copy of the item (with its nested items) right after it */
+  onDuplicate?: (id: string) => void
+  /** Adds an item before or after this one, in the same list (with the type picked from `siblingTypes`) */
+  onInsert?: (id: string, position: 'before' | 'after', typeName?: string) => void
+  /** Which of "Add item before" and "Add item after" the menu offers */
+  insertPositions?: readonly ('before' | 'after')[]
+  /** The item types the item's own list accepts */
+  siblingTypes?: AddableType[]
   onCollapse?: (id: string) => void
   hasChildren?: boolean
   /** The field holding nested items (their validation shows on their own rows) */
@@ -60,10 +68,7 @@ export interface Props {
   canHover?: boolean
   /** False hides the drag handle (`options.sortable: false`) */
   sortable?: boolean
-  /**
-   * Adds a first nested item (with the type picked from `childTypes` when there are several): for
-   * items without children, whose nested list (and its "Add item" button) doesn't show yet
-   */
+  /** Adds an item inside this one (with the type picked from `childTypes` when there are several) */
   onAddChild?: (id: string, typeName?: string) => void
   childTypes?: AddableType[]
 }
@@ -121,6 +126,11 @@ function TreeItemComponent({
   hasChildren,
   childrenField,
   onRemove,
+  onCopy,
+  onDuplicate,
+  onInsert,
+  insertPositions,
+  siblingTypes = NO_TYPES,
   onCollapse,
   onItemOpen,
   onItemPatch,
@@ -135,8 +145,10 @@ function TreeItemComponent({
   const {t} = useTranslation(sortableTreeLocaleNamespace)
   // Hover is local to the row, so moving the mouse doesn't re-render the whole tree
   const [isHovering, setHovering] = useState(false)
-  // Keyboard users reach Edit and Remove by tabbing into the row; touch screens can't hover
+  // Keyboard users reach the menu by tabbing into the row; touch screens can't hover
   const [hasFocus, setHasFocus] = useState(false)
+  // The menu stays while it's open: its popover is outside the row, so the pointer leaves the row
+  const [menuActive, setMenuActive] = useState(false)
   const readOnly = member.item.readOnly === true
   const {ref, handleRef, isDragging} = useSortable({
     ...config,
@@ -151,7 +163,7 @@ function TreeItemComponent({
 
   // Read-only items can't be moved, removed or changed, but still open (to read their fields)
   const isDisabled = disabled || readOnly
-  const showActions = !isDisabled && (isHovering || hasFocus || !canHover)
+  const showActions = !isDisabled && (isHovering || hasFocus || !canHover || menuActive)
   // Errors and warnings in the item's fields; a collapsed item also shows its hidden children's
   const validation = useMemo(
     () => collectValidation(member.item, collapsed, childrenField),
@@ -194,6 +206,22 @@ function TreeItemComponent({
     if (!isReference) onItemOpen?.(id)
     else if (!readOnly) setReplacing(true)
   }, [id, isReference, onItemOpen, readOnly])
+  // The menu's "Replace" (and "Cancel replace" while the search shows a picked reference's)
+  const handleReplace = useCallback(() => {
+    setReplacing((current) => !(current && referenceId))
+  }, [referenceId])
+  const referenceMenu = useMemo(
+    () =>
+      isReference
+        ? {
+            replacing,
+            onReplace: handleReplace,
+            documentId: referenceId,
+            documentType: referencedType ?? undefined,
+          }
+        : undefined,
+    [handleReplace, isReference, referenceId, referencedType, replacing],
+  )
 
   const rowContent = (
     <Flex align="center" justify="space-between" style={{width: '100%'}}>
@@ -377,56 +405,29 @@ function TreeItemComponent({
                 padding={2}
                 tone={errors.length ? 'critical' : 'caution'}
                 // Opens the item's dialog, where the fields with errors are. A reference has no
-                // dialog: the icon only shows its tooltip (its replace search is the pencil).
+                // dialog: the icon only shows its tooltip (its replace search is in the menu).
                 onClick={isReference ? undefined : handleOpen}
               />
             </Tooltip>
           )}
+          {/* Like the Studio's array items: Remove, Copy, Duplicate, Add item before and after (and
+              Replace for references), with the tree's Add nested item. Shown on hover, like the
+              rest of the row's actions. */}
           {showActions && !searching && (
-            <Tooltip
-              content={
-                <Text muted size={1}>
-                  {isReference ? t('reference.replace') : t('edit')}
-                </Text>
-              }
-              animate
-              fallbackPlacements={['right', 'left']}
-              placement="top"
-              portal
-            >
-              <Button
-                aria-label={isReference ? t('reference.replace') : t('edit')}
-                onClick={handleOpen}
-                icon={EditIcon}
-                mode="bleed"
-                padding={2}
-              />
-            </Tooltip>
-          )}
-          {onRemove && showActions && (
-            <Tooltip
-              content={
-                <Text muted size={1}>
-                  {t('remove')}
-                </Text>
-              }
-              animate
-              fallbackPlacements={['right', 'left']}
-              placement="top"
-              portal
-            >
-              <Button
-                aria-label={t('remove')}
-                mode="bleed"
-                padding={2}
-                icon={TrashIcon}
-                tone="critical"
-                onClick={() => onRemove(id)}
-              />
-            </Tooltip>
-          )}
-          {onAddChild && showActions && (
-            <AddChildButton id={id} onAdd={onAddChild} types={childTypes} />
+            <ItemMenu
+              id={id}
+              disabled={disabled}
+              onRemove={onRemove}
+              onCopy={onCopy}
+              onDuplicate={onDuplicate}
+              onInsert={onInsert}
+              insertPositions={insertPositions}
+              siblingTypes={siblingTypes}
+              onAddChild={onAddChild}
+              childTypes={childTypes}
+              reference={referenceMenu}
+              onActiveChange={setMenuActive}
+            />
           )}
         </Flex>
       </Card>
@@ -475,6 +476,11 @@ export const TreeItem = memo(TreeItemComponent, (previous, next) => {
     previous.hasChildren === next.hasChildren &&
     previous.childrenField === next.childrenField &&
     previous.onRemove === next.onRemove &&
+    previous.onCopy === next.onCopy &&
+    previous.onDuplicate === next.onDuplicate &&
+    previous.onInsert === next.onInsert &&
+    previous.insertPositions === next.insertPositions &&
+    previous.siblingTypes === next.siblingTypes &&
     previous.onCollapse === next.onCollapse &&
     previous.onItemOpen === next.onItemOpen &&
     previous.onItemPatch === next.onItemPatch &&

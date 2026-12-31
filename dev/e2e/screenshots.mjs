@@ -225,12 +225,12 @@ const scenarios = {
     url: docUrl('pageMenu', 'menu-pages'),
     viewport: true,
     async act(page, field) {
-      // "Replace reference": the row shows the Studio's reference search, with results
-      const row = field.getByText('Shoes', {exact: true}).first().locator('xpath=ancestor::li[1]')
-      await row.getByRole('button', {name: 'Replace reference'}).click()
+      // "Replace" in the row's menu: the row shows the Studio's reference search, with results
+      await openRowMenu(page, field, 'Shoes')
+      await page.getByRole('menuitem', {name: 'Replace', exact: true}).click()
       await page.waitForTimeout(600)
       await page.keyboard.type('a')
-      await page.locator('[data-ui="Popover"]').getByRole('option').first().waitFor()
+      await page.locator('[data-ui="Popover"]').getByRole('button').first().waitFor()
       await page.waitForTimeout(600)
     },
   },
@@ -240,6 +240,56 @@ const scenarios = {
     async act(page, field) {
       await field.getByRole('button', {name: 'Add item'}).last().click()
       await page.getByRole('menuitem').first().waitFor()
+      await page.waitForTimeout(400)
+    },
+  },
+  // The row's "Show more" menu, next to the Studio's own array item menu
+  'main-item-menu': {
+    url: docUrl('menu', 'menu-main'),
+    menu: true,
+    act: (page, field) => openRowMenu(page, field, 'Shop'),
+  },
+  'native-item-menu': {
+    url: docUrl('nativeMenu', 'menu-native'),
+    menu: true,
+    async act(page, field) {
+      await field.getByText('Shop', {exact: true}).first().hover()
+      await field.getByTestId('array-item-menu-button').nth(1).click()
+      await page.getByRole('menuitem').first().waitFor()
+      await page.waitForTimeout(400)
+    },
+  },
+  'refs-item-menu': {
+    url: docUrl('pageMenu', 'menu-pages'),
+    menu: true,
+    act: (page, field) => openRowMenu(page, field, 'Shoes'),
+  },
+  'native-refs-item-menu': {
+    url: docUrl('nativePageMenu', 'menu-pages-native'),
+    menu: true,
+    async act(page, field) {
+      // Its reference items' menu buttons have neither a test id nor a label: the last button in
+      // Home's row
+      const home = await field.getByText('Home', {exact: true}).first().boundingBox()
+      const buttons = await field.getByRole('button').all()
+      for (const button of buttons.reverse()) {
+        const box = await button.boundingBox()
+        if (box && box.x > home.x + 300 && Math.abs(box.y - home.y) < 30) {
+          await button.click()
+          break
+        }
+      }
+      await page.getByRole('menuitem').first().waitFor()
+      await page.waitForTimeout(400)
+    },
+  },
+  // "Add item after..." with several types: the types show next to the menu button
+  'mixed-item-menu-types': {
+    url: docUrl('mixedMenu', 'menu-mixed'),
+    menu: true,
+    async act(page, field) {
+      await openRowMenu(page, field, 'Home')
+      await page.getByRole('menuitem', {name: 'Add item after...'}).click()
       await page.waitForTimeout(400)
     },
   },
@@ -259,6 +309,15 @@ const scenarios = {
       await page.mouse.up()
     },
   },
+}
+
+/** Hovers the row showing `text` and opens its "Show more" menu */
+async function openRowMenu(page, field, text) {
+  const row = field.getByText(text, {exact: true}).first().locator('xpath=ancestor::li[1]')
+  await row.getByText(text, {exact: true}).first().hover()
+  await row.getByRole('button', {name: 'Show more'}).first().click()
+  await page.getByRole('menuitem').first().waitFor()
+  await page.waitForTimeout(400)
 }
 
 async function run() {
@@ -293,7 +352,16 @@ async function run() {
 
       if (scenario.act) await scenario.act(page, field)
       const file = `${outDir}/${name}.${scheme}.png`
-      await (scenario.viewport ? page.screenshot({path: file}) : field.screenshot({path: file}))
+      if (scenario.menu) {
+        // The field with the menu popover that opens out of it
+        const box = await field.boundingBox()
+        await page.screenshot({
+          path: file,
+          clip: {x: box.x - 16, y: box.y - 16, width: box.width + 140, height: box.height + 260},
+        })
+      } else {
+        await (scenario.viewport ? page.screenshot({path: file}) : field.screenshot({path: file}))
+      }
       if (scenario.after) await scenario.after(page)
       console.log(`${file}${errors.length ? `  page errors: ${errors.join(' | ')}` : ''}`)
       await context.close()
