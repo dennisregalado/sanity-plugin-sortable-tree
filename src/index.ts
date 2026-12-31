@@ -1,5 +1,6 @@
 import {definePlugin} from 'sanity'
 
+import {FormField} from './dialog-fields'
 import {FormInput} from './form-input'
 import {sortableTreeLocaleNamespace, sortableTreeUsEnglishLocaleBundle} from './i18n'
 import {SortableTreeInput} from './input'
@@ -37,6 +38,7 @@ export const sortableTree = definePlugin(() => {
     form: {
       components: {
         input: FormInput,
+        field: FormField,
       },
     },
   }

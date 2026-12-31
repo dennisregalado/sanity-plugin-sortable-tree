@@ -2,6 +2,7 @@ import {Box, Stack} from '@sanity/ui'
 import {useCallback, useMemo} from 'react'
 import {type ArrayOfObjectsInputProps, type FormPatch, type Path} from 'sanity'
 
+import {TreeDialogContext} from './dialog-fields'
 import {isReferenceType} from './schema-types'
 import {Tree} from './tree'
 import type {Item} from './types'
@@ -36,6 +37,8 @@ export function SortableTreeInput(props: ArrayOfObjectsInputProps): React.JSX.El
     )
     return dialogMembers.length === members.length ? props : {...props, members: dialogMembers}
   }, [members, props])
+
+  const dialogContext = useMemo(() => ({path, childrenField}), [childrenField, path])
 
   const handlePatch = useCallback((patches: FormPatch[]) => onChange(patches), [onChange])
 
@@ -73,7 +76,10 @@ export function SortableTreeInput(props: ArrayOfObjectsInputProps): React.JSX.El
           pointerEvents: 'none',
         }}
       >
-        {props.renderDefault(hiddenProps)}
+        {/* Its dialogs leave out the items' children field (the tree shows the nested items) */}
+        <TreeDialogContext.Provider value={dialogContext}>
+          {props.renderDefault(hiddenProps)}
+        </TreeDialogContext.Provider>
       </Box>
     </Stack>
   )
