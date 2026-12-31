@@ -810,6 +810,49 @@ const tests = {
       'the dialog to show the Dresses item',
     )
   },
+
+  "leaves the item's children out of its dialog, which fits its fields": async (page, field) => {
+    await field.getByText('Shop', {exact: true}).first().click()
+    const dialog = page.getByRole('dialog').last()
+    await waitFor(
+      async () => (await dialog.locator('input').first().inputValue()) === 'Shop',
+      'the dialog to show the Shop item',
+    )
+    if (await dialog.getByText('Women', {exact: true}).isVisible()) {
+      throw new Error('the dialog still lists the nested items')
+    }
+    const height = (await dialog.locator('[data-ui="DialogCard"] > [data-ui="Card"]').boundingBox())
+      ?.height
+    if (!height || height > 400) throw new Error(`the dialog is ${height}px tall`)
+  },
+
+  'keeps the scroll position when opening an item far down the tree': {
+    doc: ['menu', 'menu-big'],
+    async run(page, field) {
+      await field.hover()
+      for (let i = 0; i < 6; i++) {
+        await page.mouse.wheel(0, 900)
+        await page.waitForTimeout(250)
+      }
+      await page.waitForTimeout(800)
+      // A row title inside the viewport
+      let row
+      for (const title of await field.getByText(/^Group \d+$/).all()) {
+        const box = await title.boundingBox()
+        if (box && box.y > 300 && box.y < 1100) row = title
+      }
+      if (!row) throw new Error('no row in view')
+      await row.click()
+      await page.getByRole('dialog').last().waitFor()
+      await page.waitForTimeout(800)
+      // The Studio centers the open item behind its dialog, as for native arrays: the row stays
+      // in view instead of the document scrolling up to the tree's start
+      const box = await row.boundingBox()
+      if (!box || box.y < 0 || box.y > 1400) {
+        throw new Error(`the row scrolled out of view (at ${box?.y})`)
+      }
+    },
+  },
 }
 
 async function run() {

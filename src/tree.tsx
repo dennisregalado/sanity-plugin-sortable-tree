@@ -86,7 +86,7 @@ interface Props {
    * Called with the path of an item to open, and the path of its first field to focus (both
    * relative to the root array)
    */
-  onItemOpen?: (path: Path, focusPath?: Path) => void
+  onItemOpen?: (path: Path, focusPath: Path | undefined, rowId: string) => void
   maxDepth?: number
   /** The field holding each item's nested items */
   childrenField?: string
@@ -622,7 +622,7 @@ export function Tree({
         .get(id)
         ?.item.members.find((member): member is FieldMember => member.kind === 'field')?.name
 
-      current.onItemOpen(itemPath, firstField ? [...itemPath, firstField] : undefined)
+      current.onItemOpen(itemPath, firstField ? [...itemPath, firstField] : undefined, id)
     },
     [latest],
   )

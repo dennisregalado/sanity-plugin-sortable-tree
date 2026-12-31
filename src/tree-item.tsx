@@ -281,7 +281,8 @@ function TreeItemComponent({
   )
 
   return (
-    <div ref={ref}>
+    // The input finds the row by its id, to put the items' hidden dialog host next to it
+    <div ref={ref} data-tree-item-id={id}>
       <Card
         padding={1}
         radius={2}

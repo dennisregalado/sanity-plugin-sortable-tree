@@ -1,8 +1,8 @@
 import {Box, Stack} from '@sanity/ui'
-import {useCallback, useMemo} from 'react'
+import {useCallback, useMemo, useRef, useState} from 'react'
 import {type ArrayOfObjectsInputProps, type FormPatch, type Path} from 'sanity'
 
-import {TreeDialogContext} from './dialog-fields'
+import {TreeDialogContext, TreeDialogStyles} from './dialog-fields'
 import {isReferenceType} from './schema-types'
 import {Tree} from './tree'
 import type {Item} from './types'
@@ -42,9 +42,20 @@ export function SortableTreeInput(props: ArrayOfObjectsInputProps): React.JSX.El
 
   const handlePatch = useCallback((patches: FormPatch[]) => onChange(patches), [onChange])
 
+  // The hidden input sits next to the row that was opened last. The Studio scrolls an open item's
+  // own row into view (and focuses it again on close): that's the hidden input's copy, so at the
+  // top of the field it would scroll the document up to the tree's start.
+  const containerRef = useRef<HTMLDivElement>(null)
+  const [hiddenTop, setHiddenTop] = useState(0)
+
   // `onItemOpen` takes an absolute path, `onPathFocus` a relative one (like the tree's paths)
   const handleItemOpen = useCallback(
-    (itemPath: Path, focusPath?: Path) => {
+    (itemPath: Path, focusPath: Path | undefined, rowId: string) => {
+      const container = containerRef.current
+      const row = container?.querySelector(`[data-tree-item-id="${CSS.escape(rowId)}"]`)
+      if (container && row) {
+        setHiddenTop(row.getBoundingClientRect().top - container.getBoundingClientRect().top)
+      }
       onItemOpen([...path, ...itemPath])
       if (focusPath) onPathFocus(focusPath)
     },
@@ -52,7 +63,7 @@ export function SortableTreeInput(props: ArrayOfObjectsInputProps): React.JSX.El
   )
 
   return (
-    <Stack gap={2} style={{position: 'relative'}}>
+    <Stack ref={containerRef} gap={2} style={{position: 'relative'}}>
       <Tree
         props={props}
         items={items}
@@ -67,7 +78,7 @@ export function SortableTreeInput(props: ArrayOfObjectsInputProps): React.JSX.El
         style={{
           position: 'absolute',
           left: 0,
-          top: 0,
+          top: hiddenTop,
           width: 1,
           height: 1,
           overflow: 'hidden',
@@ -78,6 +89,7 @@ export function SortableTreeInput(props: ArrayOfObjectsInputProps): React.JSX.El
       >
         {/* Its dialogs leave out the items' children field (the tree shows the nested items) */}
         <TreeDialogContext.Provider value={dialogContext}>
+          <TreeDialogStyles />
           {props.renderDefault(hiddenProps)}
         </TreeDialogContext.Provider>
       </Box>

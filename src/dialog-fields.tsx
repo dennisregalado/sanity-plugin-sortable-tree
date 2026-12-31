@@ -24,7 +24,9 @@ export const TreeDialogContext = createContext<TreeDialogContextValue | null>(nu
  */
 export function FormField(props: FieldProps): React.JSX.Element {
   const tree = useContext(TreeDialogContext)
-  if (tree && isTreeChildrenPath(props.path, tree.path, tree.childrenField)) {
+  if (!tree) return props.renderDefault(props)
+
+  if (isTreeChildrenPath(props.path, tree.path, tree.childrenField)) {
     return (
       // `inert` keeps its items out of the tab order; the nested dialogs are portals, outside it
       <div aria-hidden inert style={HIDDEN_STYLE}>
@@ -32,7 +34,35 @@ export function FormField(props: FieldProps): React.JSX.Element {
       </div>
     )
   }
-  return props.renderDefault(props)
+  // Marks the dialog as a tree item's, for the styles below (`display: contents` adds no box)
+  return (
+    <div data-sortable-tree-field="" style={CONTENTS_STYLE}>
+      {props.renderDefault(props)}
+    </div>
+  )
+}
+
+const CONTENTS_STYLE: React.CSSProperties = {display: 'contents'}
+
+/**
+ * The Studio's item dialog keeps its content at least `min(100vh - 200px, 500px)` tall, which
+ * leaves most of the dialog empty for an item with a title and a link. In a tree item's dialog
+ * (one with the plugin's field marker), the dialog fits its fields instead.
+ */
+const DIALOG_CSS = `
+:is([data-testid='nested-object-dialog'], [data-testid='popover-dialog'])
+  div[style*='min-height']:has([data-sortable-tree-field]) {
+  min-height: 0 !important;
+}
+`
+
+/** The styles for the tree items' dialogs (React hoists it to the head, once) */
+export function TreeDialogStyles(): React.JSX.Element {
+  return (
+    <style href="sanity-plugin-sortable-tree-dialog" precedence="default">
+      {DIALOG_CSS}
+    </style>
+  )
 }
 
 // Takes no space (absolutely positioned children don't get a grid cell, so no gap either)
