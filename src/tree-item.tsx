@@ -4,6 +4,8 @@ import {ChevronDownIcon} from '@sanity/icons/ChevronDown'
 import {ChevronRightIcon} from '@sanity/icons/ChevronRight'
 import {DragHandleIcon} from '@sanity/icons/DragHandle'
 import {ErrorOutlineIcon} from '@sanity/icons/ErrorOutline'
+import {EyeClosedIcon} from '@sanity/icons/EyeClosed'
+import {EyeOpenIcon} from '@sanity/icons/EyeOpen'
 import {WarningOutlineIcon} from '@sanity/icons/WarningOutline'
 import {Box, Button, Card, Flex, Stack, Text} from '@sanity/ui'
 import {Tooltip} from '@sanity/ui/tooltip'
@@ -68,6 +70,15 @@ export interface Props {
   canHover?: boolean
   /** False hides the drag handle (`options.sortable: false`) */
   sortable?: boolean
+  /**
+   * Hides or shows the item (`hidden: true` on its value, for the front end to skip). Undefined
+   * when the row has no visibility toggle (`options.visibilityToggle: false`, references, read-only)
+   */
+  onToggleHidden?: (id: string) => void
+  /** Whether the item is hidden (`hidden: true`) */
+  hidden?: boolean
+  /** Whether an item it's nested in is hidden: it fades too, without a toggle of its own showing */
+  insideHidden?: boolean
   /** Adds an item inside this one (with the type picked from `childTypes` when there are several) */
   onAddChild?: (id: string, typeName?: string) => void
   childTypes?: AddableType[]
@@ -82,6 +93,9 @@ const PLACEHOLDER_STYLE: React.CSSProperties = {
   height: ROW_PREVIEW_HEIGHT,
   overflow: 'hidden',
 }
+
+const FULL_STYLE: React.CSSProperties = {width: '100%', transition: 'opacity 150ms'}
+const FADED_STYLE: React.CSSProperties = {...FULL_STYLE, opacity: 0.55}
 
 const config = {
   alignment: {
@@ -140,6 +154,9 @@ function TreeItemComponent({
   canHover = true,
   onAddChild,
   childTypes = NO_TYPES,
+  onToggleHidden,
+  hidden = false,
+  insideHidden = false,
 }: Props) {
   const {id, collapsed, depth, parentId} = item
   const {t} = useTranslation(sortableTreeLocaleNamespace)
@@ -224,7 +241,12 @@ function TreeItemComponent({
   )
 
   const rowContent = (
-    <Flex align="center" justify="space-between" style={{width: '100%'}}>
+    <Flex
+      align="center"
+      justify="space-between"
+      // A hidden item (or one inside a hidden item) fades, like hidden blocks in Shopify's editor
+      style={hidden || insideHidden ? FADED_STYLE : FULL_STYLE}
+    >
       {referenceId && referencedType === null ? (
         // As tall as a preview, so the row is the same size as the others
         <Flex align="center" paddingX={2} style={UNAVAILABLE_STYLE}>
@@ -410,6 +432,30 @@ function TreeItemComponent({
               />
             </Tooltip>
           )}
+          {/* Hide and show: on hover, and always while the item is hidden (as the closed eye) */}
+          {onToggleHidden && !searching && ((showActions && !isDisabled) || hidden) && (
+            <Tooltip
+              content={
+                <Text muted size={1}>
+                  {hidden ? t('visibility.show') : t('visibility.hide')}
+                </Text>
+              }
+              animate
+              fallbackPlacements={['right', 'left']}
+              placement="top"
+              portal
+            >
+              <Button
+                aria-label={hidden ? t('visibility.show') : t('visibility.hide')}
+                aria-pressed={hidden}
+                disabled={isDisabled}
+                icon={hidden ? EyeClosedIcon : EyeOpenIcon}
+                mode="bleed"
+                padding={2}
+                onClick={() => onToggleHidden(id)}
+              />
+            </Tooltip>
+          )}
           {/* Like the Studio's array items: Remove, Copy, Duplicate, Add item before and after (and
               Replace for references), with the tree's Add nested item. Shown on hover, like the
               rest of the row's actions. */}
@@ -489,6 +535,9 @@ export const TreeItem = memo(TreeItemComponent, (previous, next) => {
     previous.sortable === next.sortable &&
     previous.canHover === next.canHover &&
     previous.onAddChild === next.onAddChild &&
-    previous.childTypes === next.childTypes
+    previous.childTypes === next.childTypes &&
+    previous.onToggleHidden === next.onToggleHidden &&
+    previous.hidden === next.hidden &&
+    previous.insideHidden === next.insideHidden
   )
 })

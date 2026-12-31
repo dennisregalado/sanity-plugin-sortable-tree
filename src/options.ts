@@ -13,6 +13,11 @@ export interface SortableTreeArrayOptions {
    * item type that can have nested items.
    */
   childrenField?: string
+  /**
+   * Show the eye button that hides and shows an item (default `true`). Hiding sets `hidden: true`
+   * on the item; showing it again removes `hidden`. Hidden items fade in the tree.
+   */
+  visibilityToggle?: boolean
 }
 
 declare module 'sanity' {

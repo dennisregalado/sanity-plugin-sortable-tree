@@ -13,7 +13,9 @@ import {
   getPublishedId,
   insert,
   type Path,
+  set,
   setIfMissing,
+  unset,
   useCopyPaste,
   useCurrentUser,
   useDataset,
@@ -158,6 +160,11 @@ function useCollapseStorageKey(path: Path): string | undefined {
   ])
 }
 
+/** Whether an item is hidden with the row's eye button (`hidden: true`) */
+function isHiddenItem(value: unknown): boolean {
+  return isRecord(value) && value.hidden === true
+}
+
 function isFormDocumentValue(value: unknown): value is FormDocumentValue {
   return isRecord(value) && typeof value._id === 'string' && typeof value._type === 'string'
 }
@@ -206,6 +213,8 @@ export function Tree({
   const disabledActions = schemaType.options?.disableActions
   const addDisabled = disabledActions?.includes('add') ?? false
   const removeDisabled = disabledActions?.includes('remove') ?? false
+  // The eye button that hides and shows items: on unless the field turns it off
+  const visibilityToggle = schemaType.options?.visibilityToggle !== false
   const copyDisabled = disabledActions?.includes('copy') ?? false
   const duplicateDisabled = disabledActions?.includes('duplicate') ?? false
   const insertBeforeDisabled = disabledActions?.includes('addBefore') ?? false
@@ -575,6 +584,20 @@ export function Tree({
     [latest],
   )
 
+  // The eye button: `hidden: true` hides the item, and showing it again removes `hidden`
+  const handleToggleHidden = useCallback(
+    (id: string) => {
+      const current = latest.current
+      const itemPath = current.treeMeta.pathById.get(id)
+      if (!itemPath) return
+      const hidden = isHiddenItem(current.memberById.get(id)?.item.value)
+      current.onPatch([
+        hidden ? unset([...itemPath, 'hidden']) : set(true, [...itemPath, 'hidden']),
+      ])
+    },
+    [latest],
+  )
+
   const handleItemOpen = useCallback(
     (id: string) => {
       const current = latest.current
@@ -628,8 +651,19 @@ export function Tree({
     return ROW_HEIGHT + listRows * (LIST_ROW_HEIGHT + ROW_GAP) + children
   }
 
-  function renderTreeNode(node: TreeRenderNode, disabled = false): React.ReactNode {
+  function renderTreeNode(
+    node: TreeRenderNode,
+    disabled = false,
+    insideHidden = false,
+  ): React.ReactNode {
     const member = memberById.get(node.id)
+    const hidden = isHiddenItem(member?.item.value)
+    // Hiding writes a field on the item: references (just a pointer) and read-only items have none
+    const canToggleHidden =
+      visibilityToggle &&
+      !readOnly &&
+      member !== undefined &&
+      !isReferenceType(member.item.schemaType)
     const nestable = getChildrenArrayType(member?.item.schemaType, childrenField) !== undefined
     const hasChildren = nestable && (treeMeta.hasChildren.has(node.id) || node.children.length > 0)
     const isCollapsed = collapsedKeys.has(node.id)
@@ -679,6 +713,9 @@ export function Tree({
             // "Add nested item" in the row's menu: for any item that can still have nested items
             onAddChild={nestable && hasAddRow(node) ? handleAddItem : undefined}
             childTypes={getAddableTypes(getListType(node.id))}
+            onToggleHidden={canToggleHidden ? handleToggleHidden : undefined}
+            hidden={hidden}
+            insideHidden={insideHidden}
           />
         )}
         {treeMeta.hasInvalidChildren.has(node.id) && !isDraggingTree && (
@@ -713,7 +750,9 @@ export function Tree({
                     />
                   </li>
                 )}
-                {node.children.map((child) => renderTreeNode(child, disabled || subtreeDisabled))}
+                {node.children.map((child) =>
+                  renderTreeNode(child, disabled || subtreeDisabled, insideHidden || hidden),
+                )}
                 {collapsedLists.collapsible.has(node.id) && (
                   <li key={`toggle-${node.id}`} style={ROW_STYLE}>
                     <ItemsToggle

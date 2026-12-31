@@ -243,6 +243,22 @@ const scenarios = {
       await page.waitForTimeout(400)
     },
   },
+  // Hidden items (the eye button): Sale and About are hidden, Team fades inside About
+  'visibility': {url: docUrl('menu', 'menu-visibility')},
+  'visibility-hover': {
+    url: docUrl('menu', 'menu-visibility'),
+    async act(page, field) {
+      await field.getByText('Men', {exact: true}).first().hover()
+      await page.waitForTimeout(300)
+    },
+  },
+  'visibility-hover-hidden': {
+    url: docUrl('menu', 'menu-visibility'),
+    async act(page, field) {
+      await field.getByText('Sale', {exact: true}).first().hover()
+      await page.waitForTimeout(300)
+    },
+  },
   // The row's "Show more" menu, next to the Studio's own array item menu
   'main-item-menu': {
     url: docUrl('menu', 'menu-main'),

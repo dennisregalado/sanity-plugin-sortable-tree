@@ -146,6 +146,21 @@ export const fixtures = [
     ],
   },
   {_id: 'menu-main', _type: 'menu', title: 'Main menu', items: mainMenu},
+  // Items hidden with the row's eye button: Sale, and About (Team inside it fades too)
+  {
+    _id: 'menu-visibility',
+    _type: 'menu',
+    title: 'Hidden items',
+    items: [
+      item('home', 'Home', '/'),
+      item('shop', 'Shop', '/shop', [
+        item('men', 'Men', '/shop/men'),
+        {...item('sale', 'Sale', '/shop/sale'), hidden: true},
+      ]),
+      {...item('about', 'About', '/about', [item('team', 'Team', '/about/team')]), hidden: true},
+      item('contact', 'Contact', '/contact'),
+    ],
+  },
   {_id: 'menu-empty', _type: 'menu', title: 'Empty menu', items: []},
   {
     _id: 'menu-validation',
