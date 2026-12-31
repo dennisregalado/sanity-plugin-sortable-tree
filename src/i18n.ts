@@ -21,16 +21,12 @@ export const sortableTreeUsEnglishLocaleBundle = defineLocaleResourceBundle({
   resources: {
     /** Button that adds an item to the end of a list */
     'add-item': 'Add item',
-    /** Tooltip and label for the row action that adds an item inside this one */
+    /** Row menu item that adds an item inside this one (next to the Studio's "Add item after") */
     'add-child': 'Add nested item',
     /** Tooltip and label for the button that collapses an item's children */
     'collapse': 'Collapse',
     /** Tooltip and label for the drag handle */
     'drag-to-reorder': 'Drag to reorder',
-    /** Tooltip and label for the button that opens an item */
-    'edit': 'Edit',
-    /** Tooltip and label for the button that swaps a picked reference for the reference search */
-    'reference.replace': 'Replace reference',
     /** Shown in place of a referenced document that doesn't exist or can't be read */
     'reference.unavailable': 'Document unavailable',
     /** Placeholder and label of the reference search */
@@ -50,8 +46,6 @@ export const sortableTreeUsEnglishLocaleBundle = defineLocaleResourceBundle({
     'expand': 'Expand',
     /** Shown when the list is empty */
     'no-items': 'No items',
-    /** Tooltip and label for the button that removes an item */
-    'remove': 'Remove',
     /** Shown under an item whose nested items can't be shown (missing or repeated keys, wrong type) */
     'invalid-children': "Some nested items can't be shown here. Open this item to fix them.",
     /** Label for the icon on items with validation errors or warnings */

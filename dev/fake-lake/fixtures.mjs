@@ -123,6 +123,12 @@ export const fixtures = [
   page('page-contact', 'Contact', '/contact'),
   page('page-journal', 'Journal', '/journal'),
   {_id: 'menu-pages', _type: 'pageMenu', title: 'Pages and menu items', items: pageMenu},
+  {
+    _id: 'menu-pages-native',
+    _type: 'nativePageMenu',
+    title: 'Native array input with pages',
+    items: pageMenu.filter((item) => item._type !== 'navItem'),
+  },
   {_id: 'prod-sneaker', _type: 'product', title: 'Sneaker', sku: 'SNK-1'},
   {_id: 'prod-tote', _type: 'product', title: 'Tote bag', sku: 'TOTE-2'},
   // Only drafts: a reference to one is weak until it's published

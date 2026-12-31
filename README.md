@@ -12,10 +12,12 @@ inside a single document.
 - Drag to reorder and to change nesting, with a drag handle per item (pointer and keyboard).
 - Items are edited in the Studio's own dialogs, with the schema's previews and initial values.
 - Lists with several item types get a type menu on "Add item".
-- Edit and Remove show on hover, on keyboard focus, and always on touch screens.
+- Each row has the Studio's own array item menu (**⋯**): Remove, Copy, Duplicate, Add item
+  before and Add item after, plus the tree's **Add nested item** for items that can have nested
+  items. Reference rows get the Studio's reference item menu: Replace and Open in new tab too.
+  The menu shows on hover, on keyboard focus, and always on touch screens. Click a row to edit it.
 - "Add item" sits below the tree, like the Studio's own arrays. Each nested list starts with its
-  own small "Add item" (like the blocks in Shopify's theme editor); items without children get an
-  "Add nested item" action, shown with Edit and Remove.
+  own small "Add item" (like the blocks in Shopify's theme editor).
 - Invalid items are highlighted like the Studio's own array items, and a collapsed item shows its
   hidden children's errors.
 - Long lists show their first items and "Show all N items", like the Studio's own arrays. Every
@@ -135,7 +137,8 @@ Set these in the array field's `options`:
 | `childrenField` | `string`  | `'children'` | The field holding each item's nested items (see below).                 |
 
 Sanity's own array options apply to the whole tree: `sortable: false` hides the drag handles, and
-`disableActions: ['add']` / `['remove']` hide the Add and Remove buttons.
+`disableActions` hides the matching actions, as in the Studio's arrays: `'add'` (every way of
+adding an item), `'addBefore'`, `'addAfter'`, `'remove'`, `'copy'` and `'duplicate'`.
 
 **Long lists:** like the Studio's own arrays, a list with more items than its limit shows the
 first ones and "Show all N items" (then "Show fewer items"). Every list collapses on its own: the
@@ -279,8 +282,9 @@ References are edited in their row, without a dialog:
 - A picked reference sits in the row like any other item, showing the referenced document's
   preview with its status (published, draft, changes), as in the Studio's reference input.
 - Click it to open the document in a pane to the right (in the structure tool). The row stays
-  selected while that pane is open. Its pencil (**Replace reference**) searches for another
+  selected while that pane is open. **Replace** in its menu (**⋯**) searches for another
   document: pick one to replace it, or press Escape (or click elsewhere) to keep the current one.
+  **Open in new tab** opens the referenced document in a new browser tab.
 - An empty reference, for example one just added from the **Add item** menu, shows the search.
   Focusing it opens a popover listing the documents the reference can point to; typing narrows
   them down. Use the arrow keys and Enter, or click, to pick one. Adding a reference focuses its

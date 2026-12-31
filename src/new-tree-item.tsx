@@ -1,7 +1,6 @@
 import {AddIcon} from '@sanity/icons/Add'
-import {Box, Button, Text} from '@sanity/ui'
+import {Button} from '@sanity/ui'
 import {Menu, MenuButton, MenuItem} from '@sanity/ui/menu'
-import {Tooltip} from '@sanity/ui/tooltip'
 import {memo, useCallback, useId} from 'react'
 import {useTranslation} from 'sanity/i18n'
 
@@ -81,7 +80,7 @@ function NewTreeItemComponent({
           ))}
         </Menu>
       }
-      // As wide as its items and centered under the button, like the row's "Add nested item" menu
+      // As wide as its items and centered under the button
       popover={{portal: true, placement: 'bottom', fallbackPlacements: ['top']}}
     />
   )
@@ -90,64 +89,3 @@ function NewTreeItemComponent({
 }
 
 export const NewTreeItem = memo(NewTreeItemComponent)
-
-interface AddChildButtonProps {
-  id: string
-  onAdd: (id: string, typeName?: string) => void
-  types: AddableType[]
-}
-
-/** Row action that adds a nested item, with a type menu when several types are allowed */
-export function AddChildButton({id, onAdd, types}: AddChildButtonProps): React.JSX.Element {
-  const {t} = useTranslation(sortableTreeLocaleNamespace)
-  const menuId = useId()
-
-  const button = (
-    <Button
-      aria-label={t('add-child')}
-      icon={AddIcon}
-      mode="bleed"
-      padding={2}
-      onClick={types.length > 1 ? undefined : () => onAdd(id)}
-    />
-  )
-
-  return (
-    <Tooltip
-      content={
-        <Text muted size={1}>
-          {t('add-item')}
-        </Text>
-      }
-      animate
-      fallbackPlacements={['right', 'left']}
-      placement="top"
-      portal
-    >
-      {types.length > 1 ? (
-        // The menu button doesn't pass the tooltip's ref and events on to its button: this does
-        <Box display="inline-block">
-          <MenuButton
-            id={menuId}
-            button={button}
-            menu={
-              <Menu>
-                {types.map((type) => (
-                  <MenuItem
-                    key={type.name}
-                    icon={type.icon}
-                    text={type.title}
-                    onClick={() => onAdd(id, type.name)}
-                  />
-                ))}
-              </Menu>
-            }
-            popover={{portal: true, placement: 'bottom-end'}}
-          />
-        </Box>
-      ) : (
-        button
-      )}
-    </Tooltip>
-  )
-}

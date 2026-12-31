@@ -1,4 +1,6 @@
 import type {UniqueIdentifier} from '@dnd-kit/abstract'
+import {randomKey} from '@sanity/util/content'
+import {isPortableTextTextBlock} from 'sanity'
 
 import type {FlattenedItem, Item} from './types'
 
@@ -222,4 +224,59 @@ export function getFocusItemIds(
   }
 
   return ids
+}
+
+/**
+ * A copy of `value` with a new `_key` everywhere in it (nested items included), for a duplicated
+ * item. Portable Text marks follow their annotations' new keys. Like the Studio's own
+ * `regenerateKeys` for its arrays' "Duplicate".
+ */
+export function regenerateKeys(item: Item): Item {
+  const copy = regenerateValue(item)
+  return isTreeItem(copy) ? copy : item
+}
+
+function regenerateValue(value: unknown, markKeys?: Map<string, string>): unknown {
+  if (Array.isArray(value)) return value.map((entry) => regenerateValue(entry, markKeys))
+  if (!isRecord(value)) return value
+
+  // A text block's annotations get new keys: its spans' marks point to them
+  const blockMarkKeys = isPortableTextTextBlock(value) ? getMarkKeys(value.markDefs) : undefined
+
+  return Object.fromEntries(
+    Object.entries(value).map(([field, fieldValue]) => {
+      if (field === '_key') {
+        const mapped = typeof fieldValue === 'string' ? markKeys?.get(fieldValue) : undefined
+        return [field, mapped ?? randomKey(12)]
+      }
+      if (blockMarkKeys && field === 'markDefs') {
+        return [field, regenerateValue(fieldValue, blockMarkKeys)]
+      }
+      if (blockMarkKeys && field === 'children' && Array.isArray(fieldValue)) {
+        return [field, fieldValue.map((child) => remapMarks(regenerateValue(child), blockMarkKeys))]
+      }
+      return [field, regenerateValue(fieldValue)]
+    }),
+  )
+}
+
+function getMarkKeys(markDefs: unknown): Map<string, string> | undefined {
+  if (!Array.isArray(markDefs)) return undefined
+  const keys = new Map<string, string>()
+  for (const markDef of markDefs) {
+    if (isRecord(markDef) && typeof markDef._key === 'string') {
+      keys.set(markDef._key, randomKey(12))
+    }
+  }
+  return keys.size ? keys : undefined
+}
+
+function remapMarks(child: unknown, markKeys: Map<string, string>): unknown {
+  if (!isRecord(child) || !Array.isArray(child.marks)) return child
+  return {
+    ...child,
+    marks: child.marks.map((mark: unknown) =>
+      typeof mark === 'string' ? (markKeys.get(mark) ?? mark) : mark,
+    ),
+  }
 }

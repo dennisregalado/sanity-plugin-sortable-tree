@@ -1,7 +1,14 @@
 import {describe, expect, it} from 'vitest'
 
 import type {Item} from './types'
-import {flattenTree, getDescendants, getFocusItemIds, getProjection, walkTree} from './utils'
+import {
+  flattenTree,
+  getDescendants,
+  getFocusItemIds,
+  getProjection,
+  regenerateKeys,
+  walkTree,
+} from './utils'
 
 const item = (key: string, children?: Item[]): Item => ({
   _key: key,
@@ -154,5 +161,51 @@ describe('getFocusItemIds', () => {
     ])
     expect(getFocusItemIds([{_key: 'a'}, 'subpages', {_key: 'b'}], 'children')).toEqual(['a'])
     expect(getFocusItemIds(undefined)).toEqual([])
+  })
+})
+
+/** Every `_key` in a value, and the value with its keys taken out */
+function splitKeys(value: unknown): {keys: string[]; rest: string} {
+  const keys: string[] = []
+  const rest = JSON.stringify(value, (name, field: unknown) => {
+    if (name === '_key' && typeof field === 'string') {
+      keys.push(field)
+      return undefined
+    }
+    return field
+  })
+  return {keys, rest}
+}
+
+describe('regenerateKeys', () => {
+  it('gives the item and everything nested in it new keys, keeping the values', () => {
+    const original = item('a', [item('b', [item('c')])])
+    const copy = splitKeys(regenerateKeys(original))
+    const before = splitKeys(original)
+
+    expect(copy.rest).toBe(before.rest)
+    expect(copy.keys).toHaveLength(3)
+    expect(copy.keys.filter((key) => before.keys.includes(key))).toEqual([])
+  })
+
+  it('points Portable Text marks to their annotations’ new keys', () => {
+    const copy = regenerateKeys({
+      _key: 'item',
+      _type: 'menuItem',
+      body: [
+        {
+          _key: 'block',
+          _type: 'block',
+          markDefs: [{_key: 'link', _type: 'link', href: '/'}],
+          children: [{_key: 'span', _type: 'span', text: 'Hi', marks: ['link', 'strong']}],
+        },
+      ],
+    })
+    const {keys} = splitKeys(copy)
+
+    // item, block, the annotation, span
+    expect(keys).toHaveLength(4)
+    expect(keys).not.toContain('link')
+    expect(JSON.stringify(copy)).toContain(`"marks":["${keys[2]}","strong"]`)
   })
 })
