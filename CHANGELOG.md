@@ -1,5 +1,16 @@
 # sanity-plugin-sortable-tree
 
+## 3.3.0
+
+### Minor Changes
+
+- Hide items, a leaner item dialog, and `focusField`.
+
+  - An eye button hides and shows items, like Shopify's theme editor: hiding sets `hidden: true` on the item, and showing it again removes `hidden`. Hidden items fade in the tree, with the items nested in them. Only item types with a boolean `hidden` field get the eye (declare it with `hidden: true` to keep it out of the form), and references don't. `options.visibilityToggle: false` turns it off.
+  - The item dialog leaves out the item's nested items, since the tree shows them, and fits its fields instead of the Studio's minimum height of 500px.
+  - Opening an item no longer scrolls the document up to the tree's start. Like the Studio's arrays, it keeps the item in view.
+  - `options.focusField` sets the field to focus when an item opens: a path from the item like `'link'` or `'link.url'`, or a function of the item. Items without it focus their first field, as before. With `sanity-plugin-link-picker` 3.3, `focusField: 'link'` opens straight on the link's URL search or page.
+
 ## 3.2.0
 
 ### Minor Changes
@@ -36,7 +47,7 @@
 
 ### Minor Changes
 
-- fb9ec22: **New**
+- **New**
 
   - `options.childrenField`: nested items can live in a field other than `children` (e.g. `subpages`).
   - `validateTreeDepth()`: a custom validation rule that flags items nested deeper than `maxDepth` (e.g. written through the API), with the error on the item's own row. It reads `maxDepth` and `childrenField` from the field's options.
@@ -53,23 +64,23 @@
 
 ### Minor Changes
 
-- 5d85941: Each nested list starts with a small "Add item" button, centered between two lines like the "Show all N items" toggle (like the blocks in Shopify's theme editor). Items with children no longer show the "Add nested item" action on their row; items without children still show it on hover, with Edit and Remove.
+- Each nested list starts with a small "Add item" button, centered between two lines like the "Show all N items" toggle (like the blocks in Shopify's theme editor). Items with children no longer show the "Add nested item" action on their row; items without children still show it on hover, with Edit and Remove.
 
 ## 2.4.0
 
 ### Minor Changes
 
-- 9cfea08: Calmer tree: nested lists no longer get their own "Add item" button. Items with children always show their "Add nested item" action instead, at the end of the row, and the tree's own "Add item" button sits below the tree, like the Studio's arrays.
+- Calmer tree: nested lists no longer get their own "Add item" button. Items with children always show their "Add nested item" action instead, at the end of the row, and the tree's own "Add item" button sits below the tree, like the Studio's arrays.
 
 ## 2.3.0
 
 ### Minor Changes
 
-- 8e49e8c: Long lists show their first items and "Show all N items", like the Studio's own arrays. Every list collapses on its own (the root and each item's nested items), after the array field's `options.collapseItemsAfter` (the tree field for the root, the `children` field for nested lists; `false` never collapses), or the workspace's `form.arrays.collapseItems` (4 by default). A list opens when an item is added to it or the Studio focuses one of its hidden items. The "Expand all" and "Collapse all" buttons are gone.
+- Long lists show their first items and "Show all N items", like the Studio's own arrays. Every list collapses on its own (the root and each item's nested items), after the array field's `options.collapseItemsAfter` (the tree field for the root, the `children` field for nested lists; `false` never collapses), or the workspace's `form.arrays.collapseItems` (4 by default). A list opens when an item is added to it or the Studio focuses one of its hidden items. The "Expand all" and "Collapse all" buttons are gone.
 
 ### Patch Changes
 
-- 8e49e8c: A picked reference whose document is open in a pane is highlighted blue, like the Studio's reference input. Clicking anywhere in the reference search's popover (its scrollbar or heading) no longer closes the search. The row's "+" shows an "Add item" tooltip, also when it opens a menu of types.
+- A picked reference whose document is open in a pane is highlighted blue, like the Studio's reference input. Clicking anywhere in the reference search's popover (its scrollbar or heading) no longer closes the search. The row's "+" shows an "Add item" tooltip, also when it opens a menu of types.
 
 ## 2.2.0
 
@@ -83,13 +94,13 @@
 
 ### Patch Changes
 
-- 8b88831: Smoother dragging in long trees: rows that stay off-screen jump to their new place instead of sliding, rows whose only change is their position no longer re-render, and the drop no longer forces an extra layout
+- Smoother dragging in long trees: rows that stay off-screen jump to their new place instead of sliding, rows whose only change is their position no longer re-render, and the drop no longer forces an extra layout
 
 ## 2.1.0
 
 ### Minor Changes
 
-- 2ea927b: Production pass: safer edits, Sanity-native behavior, translations.
+- Production pass: safer edits, Sanity-native behavior, translations.
 
   **Fixes**
 
@@ -134,7 +145,7 @@
   - `Item` allows any field (`[field: string]: unknown`), matching real array items.
   - The `react` peer range is `^19.2`, which Sanity Studio v6 already requires.
 
-- 4c6bedd: References in the tree: a tree array can mix items with references to documents, at any depth.
+- References in the tree: a tree array can mix items with references to documents, at any depth.
 
   - References are leaves: they can't hold children, nothing can be dropped into one (also while
     dragging), and they move anywhere a reference is allowed, keeping `_ref`, `_weak` and
