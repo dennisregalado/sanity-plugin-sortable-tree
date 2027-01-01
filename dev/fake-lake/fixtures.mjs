@@ -10,6 +10,19 @@ const item = (key, title, url, children) => ({
   ...(children ? {children} : {}),
 })
 
+const pageRef = (id) => ({_type: 'reference', _ref: id, _weak: true})
+const linkItem = (key, link, children) => ({
+  _key: key,
+  _type: 'linkItem',
+  link: {_type: 'link', ...link},
+  ...(children ? {children} : {}),
+})
+
+const section = (key, title, url, children) => ({
+  ...item(key, title, url, children),
+  _type: 'sectionItem',
+})
+
 const mainMenu = [
   item('home', 'Home', '/'),
   item('shop', 'Shop', '/shop', [
@@ -146,6 +159,41 @@ export const fixtures = [
     ],
   },
   {_id: 'menu-main', _type: 'menu', title: 'Main menu', items: mainMenu},
+  // Menu items with a link picker field: URLs and page references
+  {
+    _id: 'links-menu',
+    _type: 'linksMenu',
+    title: 'Footer links',
+    items: [
+      linkItem('home', {label: 'Home', url: '/'}),
+      linkItem('shop', {label: 'Shop', url: '/shop'}, [
+        linkItem('shoes', {label: 'Shoes', reference: pageRef('page-shoes')}),
+        linkItem('bags', {label: 'Bags', reference: pageRef('page-bags')}),
+      ]),
+      linkItem('journal', {label: 'Journal', reference: pageRef('page-journal')}),
+      linkItem('instagram', {label: 'Instagram', url: 'https://instagram.com'}),
+    ],
+  },
+  // Sections hidden with the row's eye button: Sale, and About (Team inside it fades too).
+  // The divider has no `hidden` field, so it gets no eye.
+  {
+    _id: 'sections-visibility',
+    _type: 'sectionsMenu',
+    title: 'Hidden sections',
+    items: [
+      section('home', 'Home', '/'),
+      section('shop', 'Shop', '/shop', [
+        section('men', 'Men', '/shop/men'),
+        {...section('sale', 'Sale', '/shop/sale'), hidden: true},
+      ]),
+      {_key: 'divider', _type: 'menuDivider', label: 'Company'},
+      {
+        ...section('about', 'About', '/about', [section('team', 'Team', '/about/team')]),
+        hidden: true,
+      },
+      section('contact', 'Contact', '/contact'),
+    ],
+  },
   {_id: 'menu-empty', _type: 'menu', title: 'Empty menu', items: []},
   {
     _id: 'menu-validation',

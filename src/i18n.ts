@@ -53,6 +53,10 @@ export const sortableTreeUsEnglishLocaleBundle = defineLocaleResourceBundle({
     'validation.errors_other': '{{count}} errors',
     'validation.warnings_one': '{{count}} warning',
     'validation.warnings_other': '{{count}} warnings',
+    /** Tooltip and label of the row's eye button, for a shown item */
+    'visibility.hide': 'Hide item',
+    /** Tooltip and label of the row's eye button (a closed eye), for a hidden item */
+    'visibility.show': 'Show item',
     /** Fallback title for items without one */
     'untitled': 'Untitled',
     /** Toast when the schema's initial value for a new item can't be resolved */

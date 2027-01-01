@@ -1,5 +1,6 @@
 import {describe, expect, it} from 'vitest'
 
+import {isTreeChildrenPath} from './dialog-fields'
 import type {Item} from './types'
 import {
   flattenTree,
@@ -207,5 +208,33 @@ describe('regenerateKeys', () => {
     expect(keys).toHaveLength(4)
     expect(keys).not.toContain('link')
     expect(JSON.stringify(copy)).toContain(`"marks":["${keys[2]}","strong"]`)
+  })
+})
+
+describe('isTreeChildrenPath', () => {
+  const tree = ['items']
+
+  it('matches the children field of an item at any depth', () => {
+    expect(isTreeChildrenPath(['items', {_key: 'a'}, 'children'], tree, 'children')).toBe(true)
+    expect(
+      isTreeChildrenPath(
+        ['items', {_key: 'a'}, 'children', {_key: 'b'}, 'children'],
+        tree,
+        'children',
+      ),
+    ).toBe(true)
+  })
+
+  it('ignores other fields, other arrays and other children field names', () => {
+    expect(isTreeChildrenPath(['items', {_key: 'a'}, 'title'], tree, 'children')).toBe(false)
+    expect(isTreeChildrenPath(['other', {_key: 'a'}, 'children'], tree, 'children')).toBe(false)
+    expect(isTreeChildrenPath(['items', {_key: 'a'}, 'children'], tree, 'subItems')).toBe(false)
+    expect(
+      isTreeChildrenPath(
+        ['items', {_key: 'a'}, 'links', {_key: 'b'}, 'children'],
+        tree,
+        'children',
+      ),
+    ).toBe(false)
   })
 })

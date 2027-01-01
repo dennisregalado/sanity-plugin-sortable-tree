@@ -1,13 +1,14 @@
 import {definePlugin} from 'sanity'
 
+import {FormField} from './dialog-fields'
 import {FormInput} from './form-input'
 import {sortableTreeLocaleNamespace, sortableTreeUsEnglishLocaleBundle} from './i18n'
 import {SortableTreeInput} from './input'
-import type {SortableTreeArrayOptions} from './options'
+import type {SortableTreeArrayOptions, TreeFocusFieldContext} from './options'
 
 export {SortableTreeInput}
 export type {Item, FlattenedItem} from './types'
-export type {SortableTreeArrayOptions}
+export type {SortableTreeArrayOptions, TreeFocusFieldContext}
 export {sortableTreeLocaleNamespace}
 export {validateTreeDepth} from './validate-tree-depth'
 export type {TreeDepthValidationOptions} from './validate-tree-depth'
@@ -37,6 +38,7 @@ export const sortableTree = definePlugin(() => {
     form: {
       components: {
         input: FormInput,
+        field: FormField,
       },
     },
   }

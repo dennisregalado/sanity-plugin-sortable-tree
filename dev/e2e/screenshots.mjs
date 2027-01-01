@@ -243,6 +243,40 @@ const scenarios = {
       await page.waitForTimeout(400)
     },
   },
+  // Hidden items (the eye button): Sale and About are hidden, Team fades inside About
+  'visibility': {url: docUrl('sectionsMenu', 'sections-visibility')},
+  'visibility-hover': {
+    url: docUrl('sectionsMenu', 'sections-visibility'),
+    async act(page, field) {
+      await field.getByText('Men', {exact: true}).first().hover()
+      await page.waitForTimeout(300)
+    },
+  },
+  'visibility-hover-hidden': {
+    url: docUrl('sectionsMenu', 'sections-visibility'),
+    async act(page, field) {
+      await field.getByText('Sale', {exact: true}).first().hover()
+      await page.waitForTimeout(300)
+    },
+  },
+  // The eye's tooltips: "Hide item" on a shown item, "Show item" on a hidden one
+  'visibility-tooltip-hide': {
+    url: docUrl('sectionsMenu', 'sections-visibility'),
+    async act(page, field) {
+      await field.getByText('Men', {exact: true}).first().hover()
+      await field.getByRole('button', {name: 'Hide item'}).hover()
+      // The tooltip opens after a short delay
+      await page.waitForTimeout(1000)
+    },
+  },
+  'visibility-tooltip-show': {
+    url: docUrl('sectionsMenu', 'sections-visibility'),
+    async act(page, field) {
+      await field.getByRole('button', {name: 'Show item'}).first().hover()
+      // The tooltip opens after a short delay
+      await page.waitForTimeout(1000)
+    },
+  },
   // The row's "Show more" menu, next to the Studio's own array item menu
   'main-item-menu': {
     url: docUrl('menu', 'menu-main'),
