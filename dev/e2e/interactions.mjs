@@ -811,6 +811,33 @@ const tests = {
     )
   },
 
+  'hides and shows an item with the eye button, only on types with a hidden field': {
+    doc: ['sectionsMenu', 'sections-visibility'],
+    async run(page, field) {
+      // The divider has no `hidden` field, so it gets no eye
+      await field.getByText('Company', {exact: true}).first().hover()
+      await page.waitForTimeout(300)
+      if ((await field.getByRole('button', {name: 'Hide item'}).count()) !== 0) {
+        throw new Error('the divider shows an eye button')
+      }
+
+      await field.getByText('Men', {exact: true}).first().hover()
+      await field.getByRole('button', {name: 'Hide item'}).click()
+      await waitFor(async () => {
+        const doc = await lake.doc('drafts.sections-visibility')
+        return doc?.items?.[1]?.children?.[0]?.hidden === true
+      }, 'Men to be hidden')
+
+      // A hidden item keeps its closed eye (Men's is now the first): showing it removes `hidden`
+      await field.getByRole('button', {name: 'Show item'}).first().click()
+      await waitFor(async () => {
+        const doc = await lake.doc('drafts.sections-visibility')
+        const shop = doc?.items?.[1]
+        return shop?.children?.[0]?.hidden === undefined
+      }, 'Men to be shown again')
+    },
+  },
+
   "leaves the item's children out of its dialog, which fits its fields": async (page, field) => {
     await field.getByText('Shop', {exact: true}).first().click()
     const dialog = page.getByRole('dialog').last()

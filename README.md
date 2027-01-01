@@ -31,6 +31,10 @@ inside a single document.
   input, so concurrent edits by other people are kept.
 - Respects read-only fields, documents and perspectives (published, releases). Read-only items
   still open, to read their fields, and read-only references still open their document.
+- An eye button hides and shows items (`hidden: true`), like Shopify's theme editor. Hidden items
+  fade in the tree.
+- Items open in the Studio's dialog without their nested items (the tree shows those), sized to
+  their fields, and can open on a chosen field with `options.focusField`.
 - Nested items in `children`, or any field you name with `options.childrenField`.
 - A `validateTreeDepth()` rule to flag items nested deeper than `maxDepth` (e.g. written
   through the API).
@@ -123,18 +127,20 @@ defineType({
 })
 ```
 
-The options are typed: with the plugin installed, `tree`, `maxDepth` and `childrenField`
-autocomplete in `options` of any array field.
+The options are typed: with the plugin installed, they autocomplete in `options` of any array
+field.
 
 ### Options
 
 Set these in the array field's `options`:
 
-| Option          | Type      | Default      | Description                                                             |
-| --------------- | --------- | ------------ | ----------------------------------------------------------------------- |
-| `tree`          | `boolean` | `false`      | Edit the array as a sortable tree.                                      |
-| `maxDepth`      | `number`  | `3`          | How many levels deep items can be nested. `1` allows no nesting at all. |
-| `childrenField` | `string`  | `'children'` | The field holding each item's nested items (see below).                 |
+| Option             | Type                   | Default      | Description                                                             |
+| ------------------ | ---------------------- | ------------ | ----------------------------------------------------------------------- |
+| `tree`             | `boolean`              | `false`      | Edit the array as a sortable tree.                                      |
+| `maxDepth`         | `number`               | `3`          | How many levels deep items can be nested. `1` allows no nesting at all. |
+| `childrenField`    | `string`               | `'children'` | The field holding each item's nested items (see below).                 |
+| `visibilityToggle` | `boolean`              | `true`       | The eye button that hides and shows items (see below).                  |
+| `focusField`       | `string` or `function` | first field  | The field to focus when an item opens in its dialog (see below).        |
 
 Sanity's own array options apply to the whole tree: `sortable: false` hides the drag handles, and
 `disableActions` hides the matching actions, as in the Studio's arrays: `'add'` (every way of
@@ -167,6 +173,53 @@ defineField({
 
 A list opens by itself when an item is added to it, or when the Studio focuses an item past its
 limit. Dragging doesn't open lists: drop among the items that show, and the rest stay after them.
+
+### Hiding items
+
+Item types with a boolean `hidden` field get an eye button on hover, like the blocks in Shopify's
+theme editor. Hiding an item sets `hidden: true`; showing it again removes `hidden`. A hidden item
+fades in the tree, with the items nested in it, and keeps its closed eye showing. Your front end
+decides what hidden means (usually: skip the item).
+
+Declare the field with `hidden: true`, so it stays out of the item's form. Item types without it
+get no eye, so hiding never writes a field the schema doesn't know. References don't either.
+
+```ts
+defineType({
+  name: 'section',
+  type: 'object',
+  fields: [
+    defineField({name: 'hidden', type: 'boolean', hidden: true}),
+    // ...
+  ],
+})
+```
+
+`visibilityToggle: false` on the tree field turns the eye off.
+
+### The item dialog
+
+Clicking an item opens it in the Studio's dialog. The dialog leaves out the item's nested items,
+since the tree already shows and edits them, and fits its fields instead of the Studio's usual
+minimum height. Opening an item keeps your place in the document.
+
+The dialog focuses the item's first field. To open on another one, set `focusField` to its path
+from the item, with dots for nested fields. A function of the item picks one per item type or
+value. Items without that field focus their first field.
+
+```ts
+options: {tree: true, focusField: 'link'}
+
+// Per item type
+options: {
+  tree: true,
+  focusField: ({type}) => (type === 'navItem' ? 'link' : undefined),
+}
+```
+
+With [`sanity-plugin-link-picker`](https://github.com/dennisregalado/sanity-plugin-link-picker)
+3.3 or later, `focusField: 'link'` opens straight on the link: its URL search, with the picker
+open, or the Replace button of a link to a page.
 
 **Another field for nested items:** by default, nested items are in each item's `children` field.
 To use another name, set `childrenField` on the tree field. It's the same field on every item type
